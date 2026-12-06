@@ -1,3 +1,4 @@
+# synthetic: true
 Sample_ID,Age,EAA,rs_mock_001,rs_mock_002,rs_mock_003,rs_mock_004,rs_mock_005
 MOCK_00000001,43,7.166072533030864,0,0,1,0,0
 MOCK_00000002,71,0.4576008908660409,1,0,0,1,0

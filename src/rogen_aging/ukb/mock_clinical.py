@@ -79,6 +79,18 @@ def generate_synthetic_ukb_data(
     )
 
 
+def write_synthetic_clinical_csv(path: Path, frame: pd.DataFrame) -> None:
+    """Write ``frame`` as CSV with a ``# synthetic: true`` marker line.
+
+    Args:
+        path: Destination CSV. Parent directories are created.
+        frame: Table from :func:`generate_synthetic_ukb_data`.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = frame.to_csv(index=False)
+    path.write_text("# synthetic: true\n" + body, encoding="utf-8")
+
+
 app = typer.Typer(
     help="Generate synthetic UK Biobank-style mock clinical data for pipeline testing."
 )
@@ -113,6 +125,5 @@ def main(
     resolved_output = output or cfg_path(cfg, "paths", "ukb", "mock_clinical")
     resolved_seed = None if seed == 0 else seed
     df = generate_synthetic_ukb_data(n_samples=resolved_n, seed=resolved_seed)
-    resolved_output.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(resolved_output, index=False)
+    write_synthetic_clinical_csv(resolved_output, df)
     typer.echo(f"Wrote {len(df)} synthetic samples to {resolved_output}")

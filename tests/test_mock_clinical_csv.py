@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import polars as pl
 import pytest
 
-from rogen_aging.ukb.mock_clinical import DUMMY_SNP_IDS, generate_synthetic_ukb_data
+from rogen_aging.ukb.mock_clinical import (
+    DUMMY_SNP_IDS,
+    generate_synthetic_ukb_data,
+    write_synthetic_clinical_csv,
+)
 
 REQUIRED_CLINICAL_COLUMNS: tuple[str, ...] = (
     "Sample_ID",
@@ -60,3 +66,14 @@ def test_mock_clinical_plausible_ranges(synthetic_clinical_frame: pl.DataFrame) 
 
     assert synthetic_clinical_frame["Sample_ID"].str.starts_with("MOCK_").all()
     assert synthetic_clinical_frame.height == 32
+
+
+def test_clinical_csv_starts_with_synthetic_marker(tmp_path: Path) -> None:
+    frame = generate_synthetic_ukb_data(n_samples=4, seed=1)
+    path = tmp_path / "clinical.csv"
+    write_synthetic_clinical_csv(path, frame)
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith("# synthetic: true\n")
+    loaded = pl.read_csv(path, comment_prefix="#")
+    assert loaded.height == 4
+    assert loaded["Sample_ID"].to_list()[0] == "MOCK_00000001"
