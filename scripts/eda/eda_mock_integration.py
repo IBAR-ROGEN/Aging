@@ -26,7 +26,7 @@ OUTPUT_PLOT = OUTPUT_DIR / "mock_eaa_plot.png"
 # ------------------------------------------------------------------------------
 # Epigenetic Age Acceleration (EAA) = Epigenetic_Age - Chronological_Age
 # Positive values indicate "accelerated aging"; negative values indicate "slower" aging.
-df = pd.read_csv(INPUT_CSV)
+df = pd.read_csv(INPUT_CSV, comment="#")
 df["EAA_Residuals"] = df["Epigenetic_Age"] - df["Chronological_Age"]
 
 # ------------------------------------------------------------------------------

@@ -1,4 +1,5 @@
 {
+  "synthetic": true,
   "n_samples": 180,
   "mae": 9.603133475770075,
   "median_absolute_error": 8.700377036999637,

@@ -25,6 +25,8 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import typer
 from sklearn.impute import SimpleImputer
 
@@ -302,13 +304,30 @@ def _prefix_figure_titles(harness: ModuleType) -> None:
     harness.plot_panel_c = plot_panel_c
 
 
+def write_marked_parquet(frame: pd.DataFrame, path: Path) -> None:
+    """Write a parquet file whose schema metadata says ``synthetic=true``."""
+    table = pa.Table.from_pandas(frame, preserve_index=False)
+    metadata = dict(table.schema.metadata or {})
+    metadata[b"synthetic"] = b"true"
+    table = table.replace_schema_metadata(metadata)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(table, path)
+
+
+def write_marked_csv(frame: pd.DataFrame, path: Path) -> None:
+    """Write a CSV with a ``# synthetic: true`` first line."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = frame.to_csv(index=False)
+    path.write_text("# synthetic: true\n" + body, encoding="utf-8")
+
+
 def _write_cohort(meth: pd.DataFrame, meta: pd.DataFrame, dest: Path) -> tuple[Path, Path]:
     """Write parquet + CSV under ``dest`` and return those paths."""
     dest.mkdir(parents=True, exist_ok=True)
     meth_path = dest / "meth.parquet"
     meta_path = dest / "meta.csv"
-    meth.to_parquet(meth_path, index=False)
-    meta.to_csv(meta_path, index=False)
+    write_marked_parquet(meth, meth_path)
+    write_marked_csv(meta, meta_path)
     return meth_path, meta_path
 
 
@@ -650,10 +669,11 @@ def main(
     params_out = SYNTHETIC_DIR / "GENERATION_PARAMS.json"
     report_out = SYNTHETIC_DIR / "SYNTHETIC_RUN_REPORT.md"
 
-    combined_meth.to_parquet(meth_out, index=False)
-    combined_meta.to_csv(meta_out, index=False)
+    write_marked_parquet(combined_meth, meth_out)
+    write_marked_csv(combined_meta, meta_out)
 
     params = {
+        "synthetic": True,
         "disclaimer": METRIC_DISCLAIMER,
         "seed": seed,
         "n_samples": N_SAMPLES,
@@ -706,6 +726,7 @@ def main(
 
     if metrics_out.is_file():
         payload = json.loads(metrics_out.read_text(encoding="utf-8"))
+        payload["synthetic"] = True
         payload["disclaimer"] = METRIC_DISCLAIMER
         metrics_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
