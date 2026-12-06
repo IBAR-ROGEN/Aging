@@ -18,6 +18,48 @@ All participant identifiers and genotypes are **strictly synthetic**. No real UK
 
 Genotype simulation reuses **`rogen_aging.vcf`** (Hardy–Weinberg sampling, EUR-like allele frequencies, `GT:AD:DP:GQ` FORMAT fields).
 
+## Provenance and assurance
+
+### Method
+
+`generate_ukb_rap_mock` in `src/rogen_aging/ukb/mock_rap.py` uses one NumPy generator, `np.random.default_rng(seed)`. The CLI `--seed` is optional. If you omit it, the generator is unseeded.
+
+IDs are not random. `synthetic_eids` writes `SYN_EID_` plus a zero-padded index from 1 to n. The width is `max(8, len(str(n_samples)))`.
+
+`generate_phenotype_table` draws the phenotype columns. Age bounds are 40 and 80 inclusive. The CLI does not change them.
+
+- `age`: `rng.integers(40, 81)`.
+- `sex`: `rng.integers(0, 2)` (0 or 1).
+- `parental_longevity`: `rng.binomial(1, 0.15)`.
+- `ad_diagnosis_code`: `rng.binomial(1, 0.02)`. If the flag is 1, `rng.choice` picks one of `G30.0`, `G30.1`, `G30.8`, `G30.9`, `F00.0`, `F00.1`. If the flag is 0, the cell is empty.
+- `pd_diagnosis_code`: `rng.binomial(1, 0.008)`. If the flag is 1, `rng.choice` picks one of `G20`, `G21.0`, `G21.1`, `G21.2`, `G22`. If the flag is 0, the cell is empty.
+- Frailty columns: five probabilities from `rng.uniform(0.05, 0.25)`, one per column. Each column is then `rng.binomial(1, prob)`. The columns are `frailty_weight_loss`, `frailty_exhaustion`, `frailty_weakness`, `frailty_slowness`, and `frailty_low_activity`.
+
+rsID, chromosome, and GRCh38 position are read from the SNP manifest. They are not drawn. For each manifest row, `iter_manifest_variant_lines` draws alleles and genotypes with helpers in `src/rogen_aging/vcf/synthetic.py`.
+
+- Reference and alternate bases: two different letters from A, C, G, and T (`random_snp_alleles`).
+- Alternate allele frequency: `rng.uniform(0.01, 0.5)` (`draw_site_alt_frequency`).
+- Genotype 0, 1, or 2: Hardy-Weinberg probabilities at that frequency (`draw_genotypes_hardy_weinberg`).
+- Read depth: Poisson with mean `--mean-depth` (config default 32.0), then at least 1 (`simulate_ad_dp_gq`).
+- Allelic depth: for genotype 0 or 2, a binomial count with error rate 0.005. For genotype 1, a binomial split at 0.5.
+- Genotype quality is computed in `simulate_ad_dp_gq` from those draws. Homozygous calls get 99. Heterozygous calls get a bounded integer from the allelic split.
+- QUAL is the constant 60. FILTER is PASS. INFO `AC`, `AN`, and `AF` are counts of the drawn genotypes.
+
+### Purpose
+
+Pipeline development and testing before real data access.
+
+### Code
+
+- `src/rogen_aging/ukb/mock_rap.py`
+- `src/rogen_aging/vcf/synthetic.py` (allele, genotype, and depth draws)
+- `scripts/ukb/mock_rap_folder.py`
+- `uv run rogen-ukb-mock-rap`
+
+### Assurance
+
+No individual-level UKB data was used. No value is copied or shuffled from a real participant. IDs are `SYN_EID_` plus at least eight digits. They are not 7-digit UKB IDs.
+
 ## Output layout
 
 ```
