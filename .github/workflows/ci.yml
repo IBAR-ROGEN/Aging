@@ -217,6 +217,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Check 3 of the audit runs `uv run python -m rogen_aging.privacy.repo_policy`.
+      # Without uv + a synced project env the job fails before any policy assertions.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            **/uv.lock
+            **/pyproject.toml
+            **/requirements*.txt
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Sync dependencies
+        run: uv sync --frozen --extra dev
+
       - name: Strict UKB repository compliance audit
         # Hard-fail on disallowed absolute paths, restricted genomic/clinical
         # artefacts, and other tree violations that enable non-compliant
