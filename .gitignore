@@ -95,6 +95,7 @@ results/*
 !results/.gitkeep
 outputs/*
 !outputs/.gitkeep
+!outputs/mtdna_validation_samples_REQUEST.md
 outputs/predictions/
 figures/*
 !figures/.gitkeep
