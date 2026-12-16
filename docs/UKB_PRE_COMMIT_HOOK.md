@@ -25,7 +25,8 @@ This copies `scripts/dev/security_check.sh` to `.git/hooks/pre-commit` and makes
 | Category | Patterns / Extensions | Action |
 |----------|----------------------|--------|
 | **Content patterns** | `patient_id`, `UKB_` (case-insensitive) | Blocks commit |
-| **File extensions** | `.vcf`, `.vcf.gz`, `.vcf.bgz`, `.bed`, `.bed.gz` | Blocks commit |
+| **File extensions** | `.vcf`, `.vcf.gz`, `.vcf.bgz`, `.bed`, `.bed.gz`, `.bim`, `.fam`, `.bgen`, `.parquet`, `.rds`, `.rdata`, `.sas7bdat`, `.dta` | Blocks commit unless the path is listed in `config/sensitive_extension_allowlist.txt` |
+| **Policy scan** | 7-digit value in an `eid` or `participant` column; DNAnexus `file-` / `project-` / `record-` plus 24 letters or digits; `/mnt/project`; field ids such as `p12345_i0` and `f.12345.0.0`; saved outputs under `notebooks/05_ukb_exploration/`; text outputs that mention UKB in any notebook | Blocks commit |
 
 These formats may contain participant identifiers or individual-level genomic data that must not be committed to public repositories.
 
@@ -91,9 +92,12 @@ Your commit was BLOCKED to prevent accidental exposure of restricted data.
    Remove or replace `patient_id`, `UKB_`, or similar strings. For synthetic/mock data, use `MOCK_` IDs and ensure the mock generator and its output are whitelisted.
 
 2. **Restricted file extensions**  
-   Do not commit `.vcf` or `.bed` files. Place them in the git-ignored `data/` directory and reference them by path in code or config.
+   Do not commit `.vcf`, `.bed`, `.bim`, `.fam`, `.bgen`, `.parquet`, `.rds`, `.rdata`, `.sas7bdat`, or `.dta` files unless that exact path is listed in `config/sensitive_extension_allowlist.txt`. Place real extracts in the git-ignored `data/` directory.
 
-3. **Legitimate mock/test data**  
+3. **Policy scan**  
+   The hook also runs `rogen_aging.privacy.repo_policy` on staged files. It fails a commit that has a 7-digit value in an `eid`, `f.eid`, or `participant` column, a DNAnexus id, a `/mnt/project` path, a UKB field-id column (`p12345_i0`, `f.12345.0.0`), saved outputs in `notebooks/05_ukb_exploration/`, or notebook text output that mentions UKB. This scan still runs on paths that the older `UKB_` whitelist skips. It does not scan `docs/` or the root `README.md`.
+
+4. **Legitimate mock/test data**  
    Use `uv run rogen-ukb-mock-clinical` or `uv run rogen-ukb-mock-rap` to produce synthetic data with `MOCK_` / `SYN_EID_` identifiers.
 
 ## Related Documentation

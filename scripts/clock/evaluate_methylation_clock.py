@@ -300,6 +300,15 @@ def _normalize_age_column(meta: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _read_meta_csv(path: Path) -> pd.DataFrame:
+    """Load a phenotype CSV. A leading ``#`` marker line is ignored."""
+    with path.open("rb") as handle:
+        first = handle.readline()
+    if first.lstrip(b"\xef\xbb\xbf").lstrip().startswith(b"#"):
+        return pd.read_csv(path, comment="#")
+    return pd.read_csv(path)
+
+
 def load_validation_cohort(
     methylation_path: Path,
     meta_path: Path,
@@ -333,7 +342,7 @@ def load_validation_cohort(
         raise FileNotFoundError(f"Phenotype metadata not found: {meta_path}")
 
     meth = pd.read_parquet(methylation_path)
-    meta = _normalize_age_column(pd.read_csv(meta_path))
+    meta = _normalize_age_column(_read_meta_csv(meta_path))
 
     cg_cols = _cg_columns(meth)
     # GEO supplements are sometimes stored as probes × samples; transpose if needed.

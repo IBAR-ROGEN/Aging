@@ -1,0 +1,5 @@
+# Repo-relative paths that may use a blocked data extension.
+# Each entry is reviewed synthetic output, not a participant extract.
+# Blank lines and lines starting with # are ignored.
+
+synthetic/SYNTHETIC — beta_matrix.parquet

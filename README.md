@@ -35,6 +35,18 @@ Primary analysis tracks documented in this hub:
 
 ---
 
+## UK Biobank data policy and synthetic data
+
+This repository contains no UK Biobank participant-level data. That includes deidentified data.
+
+All UKB-shaped fixtures come from the mock generators `rogen-ukb-mock-rap` and `rogen-ukb-mock-clinical`. Those generators use seeded random simulation only. They do not copy or shuffle values from real participants. `rogen-ukb-mock-clinical` uses seed 42 unless you pass `--seed`. `rogen-ukb-mock-rap` uses the seed you pass to `--seed`. If you omit `--seed`, that generator is unseeded.
+
+How each generator draws values, why the files exist, which code writes them, and the assurance that no individual-level UKB data was used are in [docs/SYNTHETIC_UKB_RAP_GENERATOR.md](docs/SYNTHETIC_UKB_RAP_GENERATOR.md) and [docs/SYNTHETIC_UKB_GENERATOR.md](docs/SYNTHETIC_UKB_GENERATOR.md).
+
+Checks that run in CI and before commit: [docs/UKBB_CI_COMPLIANCE_AUDIT.md](docs/UKBB_CI_COMPLIANCE_AUDIT.md) and [docs/UKB_PRE_COMMIT_HOOK.md](docs/UKB_PRE_COMMIT_HOOK.md).
+
+---
+
 ## Installation
 
 Install [uv](https://docs.astral.sh/uv/), then resolve the project environment (including development extras for linting and tests):

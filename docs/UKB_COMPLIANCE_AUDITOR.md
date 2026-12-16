@@ -14,8 +14,9 @@ This tool ensures adherence to the UK Biobank Data Usage Agreement (DUA) and the
 
 - **Pre-Commit Security Hook** (`scripts/dev/security_check.sh`; wrapper at `scripts/security_check.sh`): Runs automatically before every Git commit. Install with `./scripts/dev/install_pre_commit_hook.sh`. Whitelisted paths include `scripts/ukb/` and `src/rogen_aging/ukb/` — see [UKB_PRE_COMMIT_HOOK.md](UKB_PRE_COMMIT_HOOK.md).
 - **CI repository audit** (`scripts/dev/ukbb_ci_compliance_audit.sh`): Runs in GitHub Actions and locally against the full tree. See [UKBB_CI_COMPLIANCE_AUDIT.md](UKBB_CI_COMPLIANCE_AUDIT.md).
-- **Pattern-Based Scanning**: Detects 7-digit integers (the standard format for UKB EIDs) and sensitive keywords (`participant_id`, `eid`, `patient_name`).
-- **File Type Enforcement**: Identifies restricted genomic and data formats (`.bam`, `.pod5`, `.sqlite`, `.xlsx`, etc.).
+- **Pattern-Based Scanning**: Detects 7-digit integers (the standard format for UKB EIDs) and sensitive keywords (`participant_id`, `eid`, `patient_name`). The notebook keeps this broad 7-digit search.
+- **Policy scan**: The pre-commit hook and the CI audit call `rogen_aging.privacy.repo_policy`. That scan fails on a 7-digit value in an `eid` or `participant` column, on DNAnexus ids (`file-`, `project-`, or `record-` plus 24 letters or digits), on `/mnt/project`, on UKB field-id columns (`p12345_i0`, `f.12345.0.0`), on saved outputs under `notebooks/05_ukb_exploration/`, and on notebook text outputs that mention UKB.
+- **File Type Enforcement**: Identifies restricted genomic and data formats (`.bam`, `.pod5`, `.sqlite`, `.xlsx`, and, in the hook and CI audit, `.vcf`, `.bgen`, `.bed`, `.bim`, `.fam`, `.parquet`, `.rds`, `.rdata`, `.sas7bdat`, `.dta`). The hook and CI audit allow a path only when it is listed in `config/sensitive_extension_allowlist.txt`. `.bam` and `.cram` stay blocked with no allowlist entry.
 - **Automated Exclusion**: Skips non-relevant files like `uv.lock`, `.git/`, and dependency directories to reduce false positives.
 - **Audit Trail**: Records the researcher's GitHub username and provides a structured report of all findings.
 - **UKB API Integration**: Includes a wrapper for submitting audit reports to the UK Biobank Git Audit Tool API (mock implementation).

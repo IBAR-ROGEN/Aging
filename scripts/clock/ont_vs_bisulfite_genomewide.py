@@ -16,11 +16,13 @@ Example:
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import importlib.util
 import json
 import subprocess
 import sys
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
@@ -173,23 +175,21 @@ def assert_genomewide_ont(pileup: pl.DataFrame) -> None:
 
 
 def load_bismark_cov(path: Path, helpers: ModuleType) -> pl.DataFrame:
-    """Load genome-wide Bismark ``.cov`` and merge strands."""
+    """Load genome-wide Bismark coverage and merge strands.
+
+    The on-disk file is Bismark ``.cov``: no header row, six tab-separated
+    fields (chromosome, 1-based start, 1-based end, methylation percentage,
+    count methylated, count unmethylated). Column positions are 0-based.
+    ``merge_bismark_cpg_strands`` is applied per contig, which matches a
+    whole-file sort because a pair never crosses contigs.
+    """
     assert path.is_file(), f"STOP: missing bisulfite cov: {path}"
     assert FORBIDDEN_BAM not in path.as_posix(), f"STOP: refused path: {path}"
-    raw = pl.read_csv(
-        path,
-        separator="\t",
-        has_header=False,
-        columns=[1, 2, 5, 6],
-        new_columns=["chrom", "start", "n_meth", "n_unmeth"],
-        schema_overrides={
-            "chrom": pl.Utf8,
-            "start": pl.Int64,
-            "n_meth": pl.Int64,
-            "n_unmeth": pl.Int64,
-        },
-    )
-    chroms = set(raw["chrom"].unique().to_list())
+    frames: list[pl.DataFrame] = []
+    chroms: set[str] = set()
+    for chrom, raw in iter_bismark_cov_contigs(path):
+        chroms.add(chrom)
+        frames.append(helpers.merge_bismark_cpg_strands(raw))
     assert (
         "chr1" in chroms or "1" in chroms
     ), f"STOP: bisulfite file has no chr1; refusing. chroms sample={sorted(chroms)[:20]}"
@@ -197,7 +197,83 @@ def load_bismark_cov(path: Path, helpers: ModuleType) -> pl.DataFrame:
         raise AssertionError(
             "STOP: bisulfite contigs are bare integers (1), not chr1; refusing to join"
         )
-    return helpers.merge_bismark_cpg_strands(raw)
+    if not frames:
+        return helpers.merge_bismark_cpg_strands(
+            pl.DataFrame(
+                schema={
+                    "chrom": pl.Utf8,
+                    "start": pl.Int64,
+                    "n_meth": pl.Int64,
+                    "n_unmeth": pl.Int64,
+                }
+            )
+        )
+    return pl.concat(frames, how="vertical")
+
+
+def iter_bismark_cov_contigs(path: Path) -> Iterator[tuple[str, pl.DataFrame]]:
+    """Yield ``(contig, frame)`` from a Bismark ``.cov`` file.
+
+    Each frame has ``chrom``, ``start`` (1-based), ``n_meth``, and
+    ``n_unmeth``. The end position and the percentage column are not kept.
+    Contigs are emitted in file order. The caller supplies contig order.
+    """
+    chrom: str | None = None
+    starts: list[int] = []
+    n_meth: list[int] = []
+    n_unmeth: list[int] = []
+
+    def emit() -> tuple[str, pl.DataFrame] | None:
+        if chrom is None:
+            return None
+        frame = (
+            pl.DataFrame(
+                {
+                    "start": pl.Series("start", starts, dtype=pl.Int64),
+                    "n_meth": pl.Series("n_meth", n_meth, dtype=pl.Int64),
+                    "n_unmeth": pl.Series("n_unmeth", n_unmeth, dtype=pl.Int64),
+                }
+            )
+            .with_columns(pl.lit(chrom).alias("chrom"))
+            .select(["chrom", "start", "n_meth", "n_unmeth"])
+        )
+        return chrom, frame
+
+    with _open_text(path) as handle:
+        for line_number, line in enumerate(handle, start=1):
+            text = line.rstrip("\n")
+            if text == "":
+                continue
+            fields = text.split("\t")
+            if len(fields) != 6:
+                raise ValueError(
+                    f"Bismark .cov row {line_number} in {path} has {len(fields)} fields; expected 6"
+                )
+            row_chrom = fields[0]
+            if chrom is None:
+                chrom = row_chrom
+            elif row_chrom != chrom:
+                emitted = emit()
+                if emitted is not None:
+                    yield emitted
+                chrom = row_chrom
+                starts = []
+                n_meth = []
+                n_unmeth = []
+            # 0-based indexes: 1 = start, 4 = methylated count, 5 = unmethylated count.
+            starts.append(int(fields[1]))
+            n_meth.append(int(fields[4]))
+            n_unmeth.append(int(fields[5]))
+    emitted = emit()
+    if emitted is not None:
+        yield emitted
+
+
+def _open_text(path: Path) -> Any:
+    """Open plain text or gzip text. Caller closes the handle."""
+    if path.name.endswith(".gz"):
+        return gzip.open(path, "rt", encoding="utf-8", newline="")
+    return path.open("rt", encoding="utf-8", newline="")
 
 
 def load_zhou_hm450(path: Path, helpers: ModuleType) -> pl.DataFrame:

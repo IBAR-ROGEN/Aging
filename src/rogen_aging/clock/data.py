@@ -20,6 +20,16 @@ __all__ = [
 ]
 
 
+def _leading_hash_comment(path: Path) -> str | None:
+    """Return ``#`` when the file starts with a synthetic marker comment."""
+    with path.open("rb") as handle:
+        first = handle.readline()
+    stripped = first.lstrip(b"\xef\xbb\xbf").lstrip()
+    if stripped.startswith(b"#"):
+        return "#"
+    return None
+
+
 def load_wide_table(path: Path) -> pd.DataFrame:
     """Load a GSE40279-style wide table (Parquet, CSV, or TSV).
 
@@ -40,7 +50,10 @@ def load_wide_table(path: Path) -> pd.DataFrame:
         return pd.read_parquet(path)
     if suffix in (".csv", ".tsv"):
         sep = "\t" if suffix == ".tsv" else ","
-        return pd.read_csv(path, sep=sep)
+        comment = _leading_hash_comment(path)
+        if comment is None:
+            return pd.read_csv(path, sep=sep)
+        return pd.read_csv(path, sep=sep, comment=comment)
     raise ValueError(f"Unsupported extension {path.suffix}; use .parquet, .csv, or .tsv")
 
 

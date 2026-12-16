@@ -43,6 +43,34 @@ WORK_ROOT="${WORK_ROOT%/}"
 
 violations=0
 warn_count=0
+ALLOWLIST_FILE="${REPO_ROOT}/config/sensitive_extension_allowlist.txt"
+
+normalize_rel() {
+  local rel="$1"
+  local prefix="${REPO_ROOT}/"
+  local dot_prefix="./"
+  if [[ "$rel" == "$prefix"* ]]; then
+    rel="${rel#"$prefix"}"
+  fi
+  if [[ "$rel" == "$dot_prefix"* ]]; then
+    rel="${rel#"$dot_prefix"}"
+  fi
+  printf '%s' "$rel"
+}
+
+is_extension_allowlisted() {
+  local rel="$1"
+  local line
+  [[ -f "$ALLOWLIST_FILE" ]] || return 1
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -z "$line" ]] && continue
+    [[ "$line" == \#* ]] && continue
+    [[ "$line" == "$rel" ]] && return 0
+  done < "$ALLOWLIST_FILE"
+  return 1
+}
 
 section() {
   printf '\n%s%s%s\n' "$BLUE" "$1" "$NC"
@@ -111,8 +139,8 @@ scan_sensitive_files() {
       -o -path "*/.venv/*" -o -path "*/venv/*" -o -path "*/__pycache__/*" \
       -o -path "*/.r-env/*" -o -path "*/.r-env" \) -prune -o \
       -type f -print0 |
-      grep -zE \
-        '\.(vcf|vcf\.gz|vcf\.bgz|bcf|bcf\.csi|bam|cram|bai|crai|bed|bed\.gz|ped)(\.[^/]*)?$' || true
+      grep -ziE \
+        '\.(vcf|vcf\.gz|vcf\.bgz|bcf|bcf\.csi|bam|cram|bai|crai|bed|bed\.gz|bim|fam|bgen|parquet|rds|rdata|sas7bdat|dta|ped)(\.[^/]*)?$' || true
   )
 
   local csv_ped_hits=()
@@ -131,12 +159,20 @@ scan_sensitive_files() {
       grep -zE '\.(csv|tsv|ped)(\.[^/]*)?$' || true
   )
 
+  local reported=0
+  local norm
   if ((${#hits[@]})); then
     for rel in "${hits[@]}"; do
-      fail_line "Restricted genomic/clinical-style file in tree: ${rel}"
+      norm="$(normalize_rel "$rel")"
+      if is_extension_allowlisted "$norm"; then
+        continue
+      fi
+      fail_line "Restricted genomic/clinical-style file in tree: ${norm}"
+      reported=1
     done
-  else
-    pass "No restricted genomic extensions (.vcf, .bam, .bed, .ped, etc.) found under ${REPO_ROOT}."
+  fi
+  if [[ "$reported" -eq 0 ]]; then
+    pass "No restricted genomic extensions outside the allowlist under ${REPO_ROOT}."
   fi
 
   if ((${#csv_ped_hits[@]})); then
@@ -258,6 +294,34 @@ scan_hardcoded_paths() {
   fi
 }
 
+# --- Check 3: identifiers, RAP paths, field ids, notebook outputs ---
+# Security rationale: participant ids, DNAnexus ids, the RAP mount, and UKB
+# field-id column names are signs of individual-level extracts. Notebook
+# outputs can embed the same values after a run on UKB-RAP.
+scan_policy_content() {
+  subsection "3. Participant ids, RAP paths, field ids, and notebook outputs"
+  local project_root scan_log scan_rc line
+  project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+  scan_log="$(mktemp)"
+  set +e
+  uv run --project "$project_root" python -m rogen_aging.privacy.repo_policy tree --root "$REPO_ROOT" >"$scan_log"
+  scan_rc=$?
+  set -euo pipefail
+  if [[ "$scan_rc" -ne 0 ]]; then
+    if [[ -s "$scan_log" ]]; then
+      while IFS= read -r line; do
+        [[ -z "$line" ]] && continue
+        fail_line "$line"
+      done <"$scan_log"
+    else
+      fail_line "UKB policy scan failed to run."
+    fi
+  else
+    pass "No participant-column 7-digit ids, DNAnexus ids, RAP mount paths, UKB field ids, or blocked notebook outputs."
+  fi
+  rm -f "$scan_log"
+}
+
 # --- Banner / summary ---
 printf '%s%s%s\n' "$BOLD" "UK Biobank-oriented repository compliance audit" "$NC"
 printf 'Repository root: %s\n' "$REPO_ROOT"
@@ -271,6 +335,7 @@ printf 'Large tabular threshold: %s bytes\n' "$MIN_SENSITIVE_BYTES"
 section "Checks"
 scan_sensitive_files
 scan_hardcoded_paths
+scan_policy_content
 
 section "Summary"
 if [[ "$violations" -eq 0 ]]; then

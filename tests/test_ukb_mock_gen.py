@@ -73,6 +73,16 @@ def test_vcf_has_exactly_seventy_variants(mock_ukb_rap_dir: Path) -> None:
     assert len(data_lines) == LA_SNP_COUNT
 
 
+def test_outputs_are_marked_synthetic(mock_ukb_rap_dir: Path) -> None:
+    phenotype_path = mock_ukb_rap_dir / "phenotypes" / "ukb_phenotypes.csv"
+    vcf_path = mock_ukb_rap_dir / "genotypes" / "ukb_la_snps.vcf"
+    phenotype_text = phenotype_path.read_text(encoding="utf-8")
+    assert phenotype_text.startswith("# synthetic: true\n")
+    vcf_text = vcf_path.read_text(encoding="ascii")
+    assert "##synthetic_data=true" in vcf_text
+    assert "SYN_EID_" in vcf_text
+
+
 def test_phenotype_v2_columns_present(mock_ukb_rap_dir: Path) -> None:
     phenotype_path = mock_ukb_rap_dir / "phenotypes" / "ukb_phenotypes.csv"
     pheno = pl.read_csv(phenotype_path, comment_prefix="#")

@@ -1,4 +1,5 @@
 {
+  "synthetic": true,
   "disclaimer": "synthetic data, not a performance estimate",
   "seed": 20260830,
   "n_samples": 200,

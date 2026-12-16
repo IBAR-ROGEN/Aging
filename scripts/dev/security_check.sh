@@ -20,7 +20,25 @@ RED='\033[0;31m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-RESTRICTED_EXTENSIONS='\.(vcf|vcf\.gz|vcf\.bgz|bed|bed\.gz)$'
+RESTRICTED_EXTENSIONS='\.(vcf|vcf\.gz|vcf\.bgz|bed|bed\.gz|bim|fam|bgen|parquet|rds|rdata|sas7bdat|dta)$'
+GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+ALLOWLIST_FILE="$GIT_ROOT/config/sensitive_extension_allowlist.txt"
+
+is_extension_allowlisted() {
+  local rel="$1"
+  local line
+  [ -f "$ALLOWLIST_FILE" ] || return 1
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [ -z "$line" ] && continue
+    case "$line" in
+      \#*) continue ;;
+    esac
+    [ "$line" = "$rel" ] && return 0
+  done < "$ALLOWLIST_FILE"
+  return 1
+}
 # Token start, not a substring. test_ukb_integration.py must not match UKB_.
 # UKB_Expected_Chunk and patient_id still match on BSD and GNU grep.
 RESTRICTED_PATTERNS='(^|[^[:alnum:]_])(patient_id|UKB_)'
@@ -40,10 +58,12 @@ while IFS= read -r file; do
   [ -z "$file" ] && continue
 
   if echo "$file" | grep -qiE "$RESTRICTED_EXTENSIONS"; then
-    echo -e "${RED}BLOCKED:${NC} Staged file uses restricted format: $file"
-    echo "  -> .vcf and .bed files may contain UK Biobank participant data."
-    violations=$((violations + 1))
-    continue
+    if ! is_extension_allowlisted "$file"; then
+      echo -e "${RED}BLOCKED:${NC} Staged file uses restricted format: $file"
+      echo "  -> .vcf, .bed, .bim, .fam, .bgen, .parquet, .rds, .rdata, .sas7bdat, and .dta files are blocked unless the path is listed in config/sensitive_extension_allowlist.txt."
+      violations=$((violations + 1))
+      continue
+    fi
   fi
 
   case "$file" in
@@ -65,6 +85,26 @@ while IFS= read -r file; do
     violations=$((violations + 1))
   fi
 done <<< "$staged_files"
+
+project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+scan_log="$(mktemp)"
+set +e
+uv run --project "$project_root" python -m rogen_aging.privacy.repo_policy staged --root "$GIT_ROOT" >"$scan_log"
+scan_rc=$?
+set -e
+if [ "$scan_rc" -ne 0 ]; then
+  if [ -s "$scan_log" ]; then
+    while IFS= read -r line; do
+      [ -z "$line" ] && continue
+      echo -e "${RED}BLOCKED:${NC} $line"
+      violations=$((violations + 1))
+    done <"$scan_log"
+  else
+    echo -e "${RED}BLOCKED:${NC} UKB policy scan failed to run."
+    violations=$((violations + 1))
+  fi
+fi
+rm -f "$scan_log"
 
 if [ $violations -gt 0 ]; then
   echo ""

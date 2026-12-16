@@ -1,3 +1,4 @@
+# synthetic: true
 Sample_ID,Chronological_Age,Epigenetic_Age,Phenotype_Score
 S001,45,48.2,0.72
 S002,52,50.1,0.55
