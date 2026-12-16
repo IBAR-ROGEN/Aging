@@ -126,6 +126,7 @@ docs/_build/
 *.sam
 *.cram
 *.csv
+!docs/december_activity_timeline.csv
 !test_data/mock_clinical_data.csv
 !test_data/mock_epigenetic_clinical.csv
 !test_data/mock_clock_wide.csv
