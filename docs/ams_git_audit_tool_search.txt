@@ -1,0 +1,34 @@
+AMS Git Audit Tool search — overnight/2026-12-17
+Generated: 2026-12-17 00:01:19 IST
+Searched: worktree /Users/mityatoren/code/rogen-overnight and original /Users/mityatoren/code/rogen_aging
+
+=== rg -i 'AMS Git Audit|ams.?git.?audit|Git Audit Tool' (worktree) ===
+/Users/mityatoren/code/rogen-overnight/docs/pr12_description_draft.md:15:- Adds `docs/UKB_POLICY_CHECKLIST.md` as the pre-push checklist. Documents that the UK Biobank Git Audit Tool (AMS portal) is **not** in this repository and was **not** run from here.
+/Users/mityatoren/code/rogen-overnight/docs/pr12_description_draft.md:24:- [ ] Run the UK Biobank Git Audit Tool from the AMS portal (tool not in repo)
+/Users/mityatoren/code/rogen-overnight/docs/pr12_description_draft.md:36:1. **AMS Git Audit Tool** — still required from the AMS portal before relying on a “green” compliance story for push/release; not runnable from this checkout.
+/Users/mityatoren/code/rogen-overnight/docs/december_activity_timeline.csv:74:2026-12-16,filesystem,2026-12-16T23:31:24.480418+02:00,outputs/ams_git_audit_tool_search.txt,ignored,988,
+/Users/mityatoren/code/rogen-overnight/docs/december_report_facts.md:90:| `docs/local_edits_report.md` | AMS Git Audit Tool: **Not found as a runnable tool in this repository.**; `docs/UKB_POLICY_CHECKLIST.md` states it must be run from the AMS portal; tool was **not** run |
+/Users/mityatoren/code/rogen-overnight/docs/december_report_facts.md:125:**Stop reason (AMS only, copied):** AMS Git Audit Tool not found in repository; not run (`docs/local_edits_report.md`).
+/Users/mityatoren/code/rogen-overnight/notebooks/03_validation_and_compliance/UKB_Compliance_Auditor.ipynb:124:    "## Integration with UK Biobank Git Audit Tool API\n",
+/Users/mityatoren/code/rogen-overnight/notebooks/03_validation_and_compliance/UKB_Compliance_Auditor.ipynb:126:    "This section provides a wrapper for the hypothetical or internal UKB Git Audit Tool API."
+/Users/mityatoren/code/rogen-overnight/notebooks/03_validation_and_compliance/UKB_Compliance_Auditor.ipynb:136:    "    \"\"\"Wrapper for the UK Biobank Git Audit Tool API.\"\"\"\n",
+/Users/mityatoren/code/rogen-overnight/docs/local_edits_report.md:35:## AMS Git Audit Tool
+/Users/mityatoren/code/rogen-overnight/docs/local_edits_report.md:39:`docs/UKB_POLICY_CHECKLIST.md` states the UK Biobank Git Audit Tool must be run from the AMS portal, is not in this repo, and cannot be run from here. Per stop conditions, no external search/install was attempted and the tool was **not** run.
+/Users/mityatoren/code/rogen-overnight/docs/local_edits_report.md:41:Search note saved at: `/Users/mityatoren/code/rogen_aging/outputs/ams_git_audit_tool_search.txt`  
+/Users/mityatoren/code/rogen-overnight/docs/local_edits_report.md:70:1. AMS Git Audit Tool still needs a human run from the AMS portal (not available in-repo).
+/Users/mityatoren/code/rogen-overnight/docs/december_activity_timeline.md:139:- `outputs/ams_git_audit_tool_search.txt` | mtime 2026-12-16T23:31:24.480418+02:00 | size 988 bytes | ignored
+/Users/mityatoren/code/rogen-overnight/docs/UKB_COMPLIANCE_AUDITOR.md:22:- **UKB API Integration**: Includes a wrapper for submitting audit reports to the UK Biobank Git Audit Tool API (mock implementation).
+/Users/mityatoren/code/rogen-overnight/docs/UKB_POLICY_CHECKLIST.md:27:## UK Biobank Git Audit Tool
+/Users/mityatoren/code/rogen-overnight/docs/UKB_POLICY_CHECKLIST.md:29:Run the UK Biobank Git Audit Tool yourself from the AMS portal before you push. It is not in this repository, and it cannot be run from here.
+
+=== find *ams*audit* (worktree) ===
+/Users/mityatoren/code/rogen-overnight/docs/ams_git_audit_tool_search.txt
+
+=== docs/UKB_POLICY_CHECKLIST.md excerpt ===
+## UK Biobank Git Audit Tool
+
+Run the UK Biobank Git Audit Tool yourself from the AMS portal before you push. It is not in this repository, and it cannot be run from here.
+
+Keep the AMS report with your submission notes. A green local audit is not a substitute for that tool.
+
+CONCLUSION: No runnable AMS Git Audit Tool binary/script found in repository. Checklist says run from AMS portal.
