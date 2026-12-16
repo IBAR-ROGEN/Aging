@@ -507,3 +507,81 @@ def test_make_key_cli_does_not_print_the_key(tmp_path: Path) -> None:
     assert len(key) == 32
     assert stat.S_IMODE(dest.stat().st_mode) == 0o600
     assert key.hex() not in result.output
+
+
+def test_unexpected_manifest_file_types_are_rejected(tmp_path: Path) -> None:
+    """Manifest file_type must stay inside fastq|bam|cram|vcf|pod5."""
+    from rogen_aging.intake.manifest import load_manifest
+
+    for unexpected in ("bed", "bedmethyl", "csv", "fastq.gz", "exe", "hdf5", "txt"):
+        manifest = tmp_path / f"bad_{unexpected}.tsv"
+        _write_manifest(
+            manifest,
+            [
+                {
+                    "original_sample_id": _SAMPLE,
+                    "file_name": f"payload.{unexpected}",
+                    "file_type": unexpected,
+                    "checksum_type": "sha256",
+                    "checksum": "0" * 64,
+                }
+            ],
+        )
+        with pytest.raises(IntakeError, match="file_type"):
+            load_manifest(manifest)
+
+
+def test_unexpected_file_type_stops_before_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unexpected type in the manifest writes nothing under out_dir or custodian."""
+    delivery = tmp_path / "delivery"
+    delivery.mkdir()
+    payload = delivery / "sites.bed"
+    payload.write_text("chr1\t0\t1\n", encoding="utf-8")
+    manifest = tmp_path / "manifest.tsv"
+    _write_manifest(manifest, [_row("sites.bed", "bed", _sha256(payload))])
+    out_dir = tmp_path / "out"
+    custodian = tmp_path / "custodian"
+    _place_key(tmp_path / "pseudo.key", monkeypatch)
+
+    with pytest.raises(IntakeError, match="file_type"):
+        run_intake(manifest, delivery, out_dir, custodian)
+
+    assert not out_dir.exists()
+    assert not custodian.exists()
+
+
+def test_oversized_allowed_fastq_is_still_accepted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Intake has no delivery size gate; a large allowed FASTQ still publishes.
+
+    Accept rules unchanged: file_type fastq remains allowed regardless of byte
+    size. This test locks that behavior so a future size limit is an explicit
+    accept-rule change, not an accidental side effect.
+    """
+    delivery = tmp_path / "delivery"
+    delivery.mkdir()
+    payload = delivery / "reads.fastq"
+    # ~2 MiB of synthetic reads with no original sample id in headers.
+    read = "@read_{i}\nACGTACGTACGTACGT\n+\nFFFFFFFFFFFFFFFF\n"
+    chunk = "".join(read.format(i=i) for i in range(1024))
+    target_bytes = 2 * 1024 * 1024
+    repeats = (target_bytes // len(chunk.encode("utf-8"))) + 1
+    payload.write_text(chunk * repeats, encoding="utf-8")
+    assert payload.stat().st_size >= target_bytes
+
+    manifest = tmp_path / "manifest.tsv"
+    _write_manifest(manifest, [_row("reads.fastq", "fastq", _sha256(payload))])
+    out_dir = tmp_path / "out"
+    custodian = tmp_path / "custodian"
+    key = _place_key(tmp_path / "pseudo.key", monkeypatch)
+
+    run_intake(manifest, delivery, out_dir, custodian)
+
+    pseudonym = pseudonym_for(key, _SAMPLE)
+    published = out_dir / f"{pseudonym}.fastq"
+    assert published.is_file()
+    assert published.stat().st_size == payload.stat().st_size
+    assert (custodian / "linkage.tsv").is_file()
