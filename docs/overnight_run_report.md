@@ -74,8 +74,13 @@ uv run mypy src/rogen_aging
 
 ### F4 Push
 
-Pending.
+`git push -u origin overnight/2026-12-17` succeeded (Asia/Jerusalem session). Remote tracking set to `origin/overnight/2026-12-17`. No force-push. Did not push main or PR 12 branch.
 
 ### F5 Summary
 
-Pending.
+- Branch: `overnight/2026-12-17`
+- Commits on branch since worktree base `a90cae9`: **12** (and **13** commits ahead of `origin/main`, including base inventory commit `a90cae9`)
+- Per-task status: T1 DONE; T2 DONE; T3 DONE; T4 STOPPED; T5 DONE; T6 PARTIAL; T7 STOPPED; T8 DONE; T9 DONE
+- Tests (T9 fresh): **261 passed, 5 skipped, 3 warnings**; collect-only **266**; CI matrix subset: **121 passed, 1 skipped**
+- No PR opened/merged/edited (per brief)
+
