@@ -95,6 +95,7 @@ results/*
 !results/.gitkeep
 outputs/*
 !outputs/.gitkeep
+!outputs/ukb_cost_log.csv
 outputs/predictions/
 figures/*
 !figures/.gitkeep
@@ -126,6 +127,7 @@ docs/_build/
 *.sam
 *.cram
 *.csv
+!outputs/ukb_cost_log.csv
 !test_data/mock_clinical_data.csv
 !test_data/mock_epigenetic_clinical.csv
 !test_data/mock_clock_wide.csv
