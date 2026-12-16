@@ -27,3 +27,55 @@ Base HEAD at start: `a90cae9`
 ## Questions for me
 
 (none yet)
+
+## Finish (F1–F5)
+
+### F1 CI-equivalent (local, this worktree)
+
+Commands from `.github/workflows/ci.yml` that were run locally:
+
+| Check | Result |
+|-------|--------|
+| `uv run ruff check src scripts tests` | All checks passed (after ruff fix on recovered `pool_wf_mods_bedmethyl.py`) |
+| `uv run mypy src/rogen_aging` | Success: no issues found in 73 source files |
+| `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
+| CI matrix pytest paths (integrative+ukb+clock+core) | `121 passed, 1 skipped, 3 warnings in 17.87s` |
+| Full `uv run pytest -q` (T9) | `261 passed, 5 skipped, 3 warnings in 24.64s` |
+
+Not run locally this session: `scripts/dev/write_pipeline_fixtures.py` upload/download artifact flow; `run_july_annotation_pipeline.py --demo` + integrative parquet regeneration (pipeline-smoke job).
+
+### F3 Diff hygiene vs `origin/main`
+
+### F3 Diff hygiene vs `origin/main` (recorded)
+
+- `git log --oneline origin/main..HEAD`: **12** commits
+- `git diff --stat origin/main..HEAD`: 28 files changed, 2906 insertions(+), 111 deletions(-)
+- No paths under `data/`, `outputs/`, or `analysis/` in the diff name list
+- No file in the diff over 1 MB (largest committed text aside from `uv.lock` 622647 bytes)
+- No obvious secret-like strings matched by search on the diff
+
+
+### Morning commands
+
+```bash
+cd /Users/mityatoren/code/rogen-overnight
+git fetch origin
+git log --oneline origin/main..overnight/2026-12-17
+uv sync --extra dev --extra seq
+uv run pytest -q -rs
+uv run ruff check src scripts tests
+uv run mypy src/rogen_aging
+./scripts/dev/ukbb_ci_compliance_audit.sh
+```
+
+### Questions for me
+
+(none)
+
+### F4 Push
+
+Pending.
+
+### F5 Summary
+
+Pending.
