@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-16T21:32:16Z",
-  "git_commit": "556bf92255c867ae4787a940478bf44159a144ea",
+  "generated_at_utc": "2026-12-16T21:32:49Z",
+  "git_commit": "5c00471a73268b23ceae07c681b4f6378eeb5b02",
   "python": "3.12.3",
   "polars": "1.35.1",
   "typer": "0.24.1",
