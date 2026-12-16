@@ -1,0 +1,183 @@
+{
+  "generated_at_utc": "2026-10-28T18:10:11Z",
+  "disclaimer": "Cohort sizes and odds ratios are illustrative. ROGEN sample size and design are not fixed. Frequencies are from public reference populations, not from Romanian data.",
+  "input_variants": {
+    "path": "data/processed/variants_47_input_v2.csv",
+    "n_rows": 47
+  },
+  "longevitymap_annotation": {
+    "database": "LongevityMap",
+    "table": "manuscript/tables/41_gene_candidate_list.csv",
+    "join": "gene_symbol to Gene_Symbol",
+    "queried_live": false,
+    "role": "gene-level class annotation only"
+  },
+  "gnomad": {
+    "version": "gnomAD v4",
+    "dataset": "gnomad_r4",
+    "population": "nfe",
+    "api": "https://gnomad.broadinstitute.org/api",
+    "cache_path": "data/geo/gnomad_r4_nfe_cache.json",
+    "cache_hits": 47,
+    "new_queries": 0,
+    "absent_from_cache": 0,
+    "requery": false,
+    "query_date_utc": null,
+    "allele_counts": {
+      "source": "cache fields ac_nfe and an_nfe for the cached gnomAD variant_id",
+      "entries_with_counts": 47,
+      "fetched_this_run": 0,
+      "af_gnomad_nfe_modified": false,
+      "corrected_alt_mismatches": 0,
+      "panel_alt_fetched": 0,
+      "panel_alt_query_failures": []
+    }
+  },
+  "tsi_vs_nfe": {
+    "comparison": "same-allele alternate allele frequency",
+    "wording": "differs between public reference panels (1000G TSI vs gnomAD NFE)",
+    "test": "two-sided Fisher exact, or Pearson chi-square when every expected count is >= 5",
+    "multiple_testing": "Benjamini-Hochberg",
+    "fdr": 0.05,
+    "n_tests": 47,
+    "n_chi_square": 46,
+    "n_fisher": 1,
+    "excluded_rsids": {},
+    "q_below_fdr05": [
+      {
+        "rsid": "rs9530108",
+        "q_tsi_vs_nfe": 4.1377007375744585e-07,
+        "p_tsi_vs_nfe": 8.803618590583955e-09,
+        "alt": "G"
+      },
+      {
+        "rsid": "rs9916344",
+        "q_tsi_vs_nfe": 0.0017634120344686521,
+        "p_tsi_vs_nfe": 7.503880997738945e-05,
+        "alt": "T"
+      },
+      {
+        "rsid": "rs2116538",
+        "q_tsi_vs_nfe": 0.007597721188362095,
+        "p_tsi_vs_nfe": 0.00048496092691672945,
+        "alt": "A"
+      },
+      {
+        "rsid": "rs1801318",
+        "q_tsi_vs_nfe": 0.033109935717105056,
+        "p_tsi_vs_nfe": 0.0032839541016338085,
+        "alt": "C"
+      },
+      {
+        "rsid": "rs3804474",
+        "q_tsi_vs_nfe": 0.033109935717105056,
+        "p_tsi_vs_nfe": 0.0035223335869260697,
+        "alt": "T"
+      }
+    ],
+    "descriptive_column": "tsi_nfe_maf_abs_diff_gt_0_05_descriptive is the absolute MAF gap > 0.05. It is not a test.",
+    "tsi_allele_number": "sum of Ensembl allele_count for 1000GENOMES:phase_3:TSI when returned",
+    "tsi_allele_number_assumption": "2 x 107 (1000 Genomes phase 3 TSI sample size) when Ensembl does not return TSI allele counts",
+    "assumption_used_for": [],
+    "tsi_complement_policy": "ref complement used only at biallelic TSI sites; multi-allelic sites without the panel alt are excluded from the count test"
+  },
+  "unresolved_alleles_excluded_from_nfe_test": {
+    "file": "data/processed/manual_resolution_alleles.csv",
+    "rsids": [],
+    "notes": {}
+  },
+  "ensembl": {
+    "release": 116,
+    "assembly": "GRCh38",
+    "host": "https://rest.ensembl.org",
+    "info_data": "GET /info/data",
+    "endpoint": "GET /variation/human/{id}?pops=1",
+    "populations": [
+      "1000GENOMES:phase_3:TSI",
+      "1000GENOMES:phase_3:IBS",
+      "1000GENOMES:phase_3:CEU",
+      "1000GENOMES:phase_3:GBR",
+      "1000GENOMES:phase_3:FIN"
+    ],
+    "cache_path": "data/geo/ensembl_r116_variation_cache",
+    "cache_hits": 47,
+    "new_queries": 0,
+    "request_failures": 0,
+    "query_date_utc": null
+  },
+  "frequency_policy": "gnomAD v4 NFE and each 1000 Genomes phase 3 EUR subpopulation are stored separately. They are not averaged, and none is labeled as a Romanian frequency.",
+  "power": {
+    "design": "1:1 case-control, two-sided allelic z-test, normal approximation",
+    "control_frequency": "gnomAD v4 NFE minor-allele frequency",
+    "n_cases_per_arm": [
+      250,
+      500,
+      1000,
+      2500
+    ],
+    "allelic_odds_ratios": [
+      1.1,
+      1.2,
+      1.5,
+      2.0
+    ],
+    "alpha_bonferroni_0.05_over_47": 0.0010638297872340426,
+    "alpha_genomewide": 5e-08,
+    "rank_cell": {
+      "n_cases_per_arm": 1000,
+      "allelic_or": 1.5,
+      "alpha": 0.0010638297872340426
+    }
+  },
+  "release_check": [
+    {
+      "path": "analysis/panel/ro_longevity_panel.csv",
+      "kind": "summary",
+      "report": "analysis/panel/release_checks/ro_longevity_panel.json",
+      "argv": [
+        "uv",
+        "run",
+        "rogen-release-check",
+        "--table",
+        "analysis/panel/ro_longevity_panel.csv",
+        "--table-kind",
+        "summary",
+        "--report",
+        "analysis/panel/release_checks/ro_longevity_panel.json"
+      ],
+      "returncode": 0,
+      "stdout": "PASS individual_level: no individual-level column and no RO- pseudonym; --n-samples was not supplied\nPASS direct_identifiers: no date-of-birth, full-date, postcode, or name column\nPASS allele_count_cells: not applied: table kind is summary\nPASS strata_cells: not applied: table kind is summary\nWrote release report: analysis/panel/release_checks/ro_longevity_panel.json\n",
+      "stderr": "",
+      "status": "passed"
+    },
+    {
+      "path": "analysis/panel/ro_longevity_power_grid.csv",
+      "kind": "summary",
+      "report": "analysis/panel/release_checks/ro_longevity_power_grid.json",
+      "argv": [
+        "uv",
+        "run",
+        "rogen-release-check",
+        "--table",
+        "analysis/panel/ro_longevity_power_grid.csv",
+        "--table-kind",
+        "summary",
+        "--report",
+        "analysis/panel/release_checks/ro_longevity_power_grid.json"
+      ],
+      "returncode": 0,
+      "stdout": "PASS individual_level: no individual-level column and no RO- pseudonym; --n-samples was not supplied\nPASS direct_identifiers: no date-of-birth, full-date, postcode, or name column\nPASS allele_count_cells: not applied: table kind is summary\nPASS strata_cells: not applied: table kind is summary\nWrote release report: analysis/panel/release_checks/ro_longevity_power_grid.json\n",
+      "stderr": "",
+      "status": "passed"
+    }
+  ],
+  "sanity_check": {
+    "panel_path": "analysis/panel/ro_longevity_panel.csv",
+    "output_path": "analysis/panel/ro_longevity_panel_sanity.tsv",
+    "flag_count": 0,
+    "af_gap": 0.15,
+    "complement_skip_lo": 0.4,
+    "complement_skip_hi": 0.6,
+    "note": "Complement test skipped when NFE AF is between 0.4 and 0.6: the allele frequency and its complement are both near 0.5, so a smaller distance to 1 - CEU does not show that the alleles were swapped."
+  }
+}

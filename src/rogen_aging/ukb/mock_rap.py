@@ -214,7 +214,7 @@ def write_phenotype_csv(path: Path, table: pl.DataFrame) -> None:
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     csv_body = table.write_csv()
-    path.write_text(f"# {ACTIVITY_HEADER}\n{csv_body}", encoding="utf-8")
+    path.write_text(f"# synthetic: true\n# {ACTIVITY_HEADER}\n{csv_body}", encoding="utf-8")
 
 
 def iter_manifest_variant_lines(

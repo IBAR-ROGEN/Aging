@@ -35,6 +35,18 @@ Primary analysis tracks documented in this hub:
 
 ---
 
+## UK Biobank data policy and synthetic data
+
+This repository contains no UK Biobank participant-level data. That includes deidentified data.
+
+All UKB-shaped fixtures come from the mock generators `rogen-ukb-mock-rap` and `rogen-ukb-mock-clinical`. Those generators use seeded random simulation only. They do not copy or shuffle values from real participants. `rogen-ukb-mock-clinical` uses seed 42 unless you pass `--seed`. `rogen-ukb-mock-rap` uses the seed you pass to `--seed`. If you omit `--seed`, that generator is unseeded.
+
+How each generator draws values, why the files exist, which code writes them, and the assurance that no individual-level UKB data was used are in [docs/SYNTHETIC_UKB_RAP_GENERATOR.md](docs/SYNTHETIC_UKB_RAP_GENERATOR.md) and [docs/SYNTHETIC_UKB_GENERATOR.md](docs/SYNTHETIC_UKB_GENERATOR.md).
+
+Checks that run in CI and before commit: [docs/UKBB_CI_COMPLIANCE_AUDIT.md](docs/UKBB_CI_COMPLIANCE_AUDIT.md) and [docs/UKB_PRE_COMMIT_HOOK.md](docs/UKB_PRE_COMMIT_HOOK.md).
+
+---
+
 ## Installation
 
 Install [uv](https://docs.astral.sh/uv/), then resolve the project environment (including development extras for linting and tests):
@@ -178,6 +190,10 @@ Default risk-channel weights are VEP 0.25, AlphaGenome 0.25, AlphaMissense 0.25,
 | July prioritized-variant annotation (GTEx · VEP · Alpha scores) | [docs/JULY_ANNOTATION_PIPELINE.md](docs/JULY_ANNOTATION_PIPELINE.md) |
 | Integrative variant×tissue×phenotype risk | [docs/INTEGRATIVE_PIPELINE.md](docs/INTEGRATIVE_PIPELINE.md) |
 | Methylation clock validation (GSE87571) | [docs/METHYLATION_CLOCK_VALIDATION.md](docs/METHYLATION_CLOCK_VALIDATION.md) |
+| Sequencing intake and release guard | [docs/DATA_FLOW.md](docs/DATA_FLOW.md) · [toolchain](docs/TOOLCHAIN_SEPT2026.md) · [HG002 short-read dry run](docs/HG002_DRYRUN.md) |
+| Illustrative longevity-panel power | [docs/RO_LONGEVITY_PANEL.md](docs/RO_LONGEVITY_PANEL.md) · [pending alleles](docs/PENDING_ALLELES.md) |
+| Clock sex-chromosome sensitivity | [docs/CLOCK_SEX_CHECK.md](docs/CLOCK_SEX_CHECK.md) |
+| Longevity / lifespan GWAS lookup | [docs/LONGEVITY_GWAS_LOOKUP.md](docs/LONGEVITY_GWAS_LOOKUP.md) · [integrated evidence](docs/INTEGRATIVE_PIPELINE.md#integrated-public-evidence-per-variant-labels) |
 | Nomenclature reconciliation & manuscript figures | [docs/NOMENCLATURE_RECONCILE_FIGURES.md](docs/NOMENCLATURE_RECONCILE_FIGURES.md) |
 
 ### Navigation and reference
@@ -195,14 +211,17 @@ Default risk-channel weights are VEP 0.25, AlphaGenome 0.25, AlphaMissense 0.25,
 
 | Topic | Document |
 |-------|----------|
-| Epigenetic clock library | [docs/CLOCK_LIBRARY.md](docs/CLOCK_LIBRARY.md) · [GSE40279 training](docs/GSE40279_CLOCK_TRAINING.md) · [eval figures](docs/CLOCK_EVAL_FIGURES.md) |
+| Epigenetic clock library | [docs/CLOCK_LIBRARY.md](docs/CLOCK_LIBRARY.md) · [GSE40279 training](docs/GSE40279_CLOCK_TRAINING.md) · [artifact audit](docs/CLOCK_ARTIFACT_AUDIT.md) · [eval figures](docs/CLOCK_EVAL_FIGURES.md) · [published vs retrained benchmark](docs/CLOCK_BENCHMARK.md) · [Romanian clock](docs/ROMANIAN_EPIGENETIC_CLOCK.md) |
 | LA-SNP VEP / GTEx annotation | [docs/LA_SNP_VEP_ANNOTATION.md](docs/LA_SNP_VEP_ANNOTATION.md) · [docs/LA_SNP_GTEX_ANNOTATION.md](docs/LA_SNP_GTEX_ANNOTATION.md) |
 | LA-SNP public allele-frequency validation | [docs/LA_SNP_PUBLIC_FREQUENCY_PIPELINE.md](docs/LA_SNP_PUBLIC_FREQUENCY_PIPELINE.md) · [AF figures](docs/AF_COMPARISON_FIGURES.md) |
 | Genomics validation (GRCh38) | [docs/GENOMICS_ANALYSIS.md](docs/GENOMICS_ANALYSIS.md) |
-| Synthetic UKB integration | [docs/UKB_INTEGRATION_PIPELINE.md](docs/UKB_INTEGRATION_PIPELINE.md) |
-| Methylation (Oxford Nanopore) pipeline | [docs/METHYLATION_PIPELINE_README.md](docs/METHYLATION_PIPELINE_README.md) |
+| Synthetic UKB integration | [docs/UKB_INTEGRATION_PIPELINE.md](docs/UKB_INTEGRATION_PIPELINE.md) · [generators](docs/SYNTHETIC_UKB_GENERATOR.md) · [RAP fixtures](docs/SYNTHETIC_UKB_RAP_GENERATOR.md) |
+| Synthetic Romanian VCF | [docs/SYNTHETIC_ROMANIAN_VCF_GENERATOR.md](docs/SYNTHETIC_ROMANIAN_VCF_GENERATOR.md) |
+| Methylation (Oxford Nanopore) pipeline | [docs/METHYLATION_PIPELINE_README.md](docs/METHYLATION_PIPELINE_README.md) · [usage](docs/METHYLATION_PIPELINE_USAGE.md) · [quick reference](docs/METHYLATION_PIPELINE_QUICK_REFERENCE.md) |
+| EDA dashboard | [docs/EDA_DASHBOARD.md](docs/EDA_DASHBOARD.md) · [mock integration](docs/EDA_MOCK_INTEGRATION.md) |
 | AlphaGenome analysis notes | [docs/ALPHAGENOME_ANALYSIS_EXPLANATION.md](docs/ALPHAGENOME_ANALYSIS_EXPLANATION.md) |
-| UKB CI compliance audit | [docs/UKBB_CI_COMPLIANCE_AUDIT.md](docs/UKBB_CI_COMPLIANCE_AUDIT.md) |
+| UKB CI compliance audit | [docs/UKBB_CI_COMPLIANCE_AUDIT.md](docs/UKBB_CI_COMPLIANCE_AUDIT.md) · [auditor](docs/UKB_COMPLIANCE_AUDITOR.md) · [pre-commit hook](docs/UKB_PRE_COMMIT_HOOK.md) |
+| Contributing (hooks, git workflow) | [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) |
 
 ---
 

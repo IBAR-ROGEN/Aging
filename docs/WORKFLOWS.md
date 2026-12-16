@@ -34,7 +34,10 @@ See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md#data-flow) for the full path ref
 
 | Command | Purpose |
 |---------|---------|
-| `rogen-clock train …` / `rogen-clock evaluate …` | Epigenetic clock train & validation ([CLOCK_LIBRARY.md](CLOCK_LIBRARY.md)) |
+| `rogen-clock prepare-gse40279` / `train` / `evaluate` | GSE40279 matrix, Hannum clock train, and validation ([GSE40279_CLOCK_TRAINING.md](GSE40279_CLOCK_TRAINING.md)) |
+| `rogen-intake make-key` / `rogen-intake run` | Checksum, pseudonym, and leak check ([DATA_FLOW.md](DATA_FLOW.md)) |
+| `python scripts/dryrun/hg002_shortread_dryrun.py …` | Public HG002 short-read path through GIAB vcfeval ([HG002_DRYRUN.md](HG002_DRYRUN.md)) |
+| `rogen-release-check` | Aggregate-table release guard. No `run` subcommand ([DATA_FLOW.md](DATA_FLOW.md)) |
 | `rogen-ukb-manifest build …` / `… extract …` | LA-SNP manifest + 1KG AF ([LA_SNP_PUBLIC_FREQUENCY_PIPELINE.md](LA_SNP_PUBLIC_FREQUENCY_PIPELINE.md)) |
 | `rogen-compare-af-gnomad …` | 1KG vs gnomAD v4 NFE ([LA_SNP_PUBLIC_FREQUENCY_PIPELINE.md](LA_SNP_PUBLIC_FREQUENCY_PIPELINE.md)) |
 | `rogen-compare-af-gnomad summarize …` | Markdown summary + top-|ΔAF| table from comparison CSV |
@@ -50,12 +53,16 @@ Legacy script paths under `scripts/*.py` and at the repo root remain as **deprec
 ### Epigenetic clock (Activity 2.1.10.1)
 
 - **Package:** `src/rogen_aging/clock/` (`data.py`, `model.py`, `train.py`, `evaluate.py`, `external_data.py`)
-- **Canonical CLI:** `uv run rogen-clock train|evaluate` or `scripts/clock/run_clock.py`
+- **Canonical CLI:** `uv run rogen-clock prepare-gse40279`, `train`, or `evaluate` (or `scripts/clock/run_clock.py`)
+- **Production clock:** `models/gse40279_hannum450k_elasticnet.joblib` ([CLOCK_ARTIFACT_AUDIT.md](CLOCK_ARTIFACT_AUDIT.md) flags it CANDIDATE REAL)
 - **GSE87571 external cohort:** `uv run python -m rogen_aging.clock.external_data --output data/gse87571.parquet`
 - **External-validation figure:** `uv run python scripts/figures/plot_clock_eval.py` → [CLOCK_EVAL_FIGURES.md](CLOCK_EVAL_FIGURES.md)
 - **Final metrics + three-panel figure:** `uv run python scripts/clock/evaluate_methylation_clock.py` → [METHYLATION_CLOCK_VALIDATION.md](METHYLATION_CLOCK_VALIDATION.md) · [INPUT_MANIFEST.md](../INPUT_MANIFEST.md)
+- **Artifact provenance (read-only):** `uv run python scripts/audit_clock_artifacts.py` → [CLOCK_ARTIFACT_AUDIT.md](CLOCK_ARTIFACT_AUDIT.md). A serialization is a fixture when its probe names are `cg_test_*` (`models/fixtures/fixture_clock_cg_test.pkl`). `rogen-clock evaluate` refuses that model unless `--demo` is passed. The production clock is `models/gse40279_hannum450k_elasticnet.joblib`.
+- **ONT vs bisulfite at chr20 clock CpGs:** helpers in `scripts/clock/ont_clock_site_coverage.py` → [METHYLATION_CLOCK_VALIDATION.md](METHYLATION_CLOCK_VALIDATION.md). Ran 2026-10-28 on `chr20:10000000-20000000`; metrics `analysis/dryrun/hg002_ont_methylation_metrics.json`.
 - **Romanian mock demo** (separate StandardScaler path): `scripts/clock/train_romanian_epigenetic_clock.py`
-- **Docs:** [CLOCK_LIBRARY.md](CLOCK_LIBRARY.md), [GSE40279_CLOCK_TRAINING.md](GSE40279_CLOCK_TRAINING.md), [CLOCK_EVAL_FIGURES.md](CLOCK_EVAL_FIGURES.md), [METHYLATION_CLOCK_VALIDATION.md](METHYLATION_CLOCK_VALIDATION.md), [ROMANIAN_EPIGENETIC_CLOCK.md](ROMANIAN_EPIGENETIC_CLOCK.md), [ACTIVITIES.md](ACTIVITIES.md#21101--methylation-aging-clock)
+- **Published clocks vs retrained Hannum:** `uv run python scripts/clock/benchmark_published_clocks.py` → `analysis/clocks_benchmark/` · [CLOCK_BENCHMARK.md](CLOCK_BENCHMARK.md)
+- **Docs:** [CLOCK_LIBRARY.md](CLOCK_LIBRARY.md), [GSE40279_CLOCK_TRAINING.md](GSE40279_CLOCK_TRAINING.md), [CLOCK_ARTIFACT_AUDIT.md](CLOCK_ARTIFACT_AUDIT.md), [CLOCK_EVAL_FIGURES.md](CLOCK_EVAL_FIGURES.md), [METHYLATION_CLOCK_VALIDATION.md](METHYLATION_CLOCK_VALIDATION.md), [CLOCK_BENCHMARK.md](CLOCK_BENCHMARK.md), [ROMANIAN_EPIGENETIC_CLOCK.md](ROMANIAN_EPIGENETIC_CLOCK.md), [ACTIVITIES.md](ACTIVITIES.md#21101--methylation-aging-clock)
 
 ### UK Biobank (synthetic + LA-SNP)
 
@@ -117,7 +124,31 @@ uv run python analysis/variant_functional_annotation/run_variant_functional_anno
   --input results/snps_validated.csv --output-dir results
 ```
 
-See [GENOMICS_ANALYSIS.md](GENOMICS_ANALYSIS.md) · module index: [analysis/genomics/README.md](../analysis/genomics/README.md).
+eQTL Catalogue coverage (73 alleles × 14 `dataset_id` columns; cerebellum stays two studies). Inputs and outputs live under git-ignored `results/`:
+
+```bash
+uv run python scripts/build_eqtl_coverage.py
+```
+
+Illustrative power for the 47 prioritized variants (public frequencies only), then the NFE/CEU orientation sanity check:
+
+```bash
+uv run python scripts/panel/ro_longevity_panel_power.py
+uv run python scripts/panel/ro_longevity_panel_sanity.py
+```
+
+Pending allele evidence (no choice recorded): [PENDING_ALLELES.md](PENDING_ALLELES.md).
+
+Candidate-gene replication in public lifespan/longevity GWAS (download summary stats into `data/external/gwas/` first), then the integrated evidence table:
+
+```bash
+uv run python scripts/longevity/longevity_gwas_lookup.py
+uv run python scripts/longevity/integrated_evidence.py
+```
+
+See [LONGEVITY_GWAS_LOOKUP.md](LONGEVITY_GWAS_LOOKUP.md) · [INTEGRATIVE_PIPELINE.md](INTEGRATIVE_PIPELINE.md#integrated-public-evidence-per-variant-labels) · [GENOMICS_ANALYSIS.md](GENOMICS_ANALYSIS.md) · [RO_LONGEVITY_PANEL.md](RO_LONGEVITY_PANEL.md) · module index: [analysis/genomics/README.md](../analysis/genomics/README.md).
+
+Sequencing intake and the release guard: [DATA_FLOW.md](DATA_FLOW.md). Optional POD5/BAM Python deps: `uv sync --extra seq`. `uv run rogen-intake make-key` and `uv run rogen-intake run`. `uv run rogen-release-check` takes `--table`, `--table-kind`, and `--report` directly. It has no `run` subcommand.
 
 ### July prioritized-variant annotation
 
