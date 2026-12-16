@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Query eQTL Catalogue sumstats via tabix (HTTPS), one region per panel variant × dataset.
+"""Query eQTL Catalogue sumstats via tabix (HTTP FTP mirror), one region per panel variant × dataset.
 
-METHOD (do not substitute): tabix on
-  https://ftp.ebi.ac.uk/pub/databases/spot/eQTL/sumstats/<QTS>/<QTD>/<QTD>.all.tsv.gz
+METHOD (do not substitute): pysam tabix via ``EqtlTabixClient`` on
+  http://ftp.ebi.ac.uk/pub/databases/spot/eQTL/sumstats/<QTS>/<QTD>/<QTD>.all.tsv.gz
   <chrom>:<pos>-<pos>
 
-REST API is deprecated — this script does not call it. Rate limit: one tabix
+REST API is deprecated — this script does not call it. Rate limit: one network
 request every 2 seconds. Raw responses are cached under
 ``data/cache/eqtl_catalogue/``.
 
 Offline:
-  --dry-run   synthetic fixtures only; no network and no tabix subprocess to EBI.
+  --dry-run   synthetic fixtures only; no network and no tabix to EBI.
 
 Example:
     uv run python scripts/eqtl/query_eqtl_catalogue.py --dry-run
-    # live (run in your terminal, not the agent):
-    micromamba activate rogen-tools
     uv run python scripts/eqtl/query_eqtl_catalogue.py
 """
 
@@ -25,11 +23,9 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib import metadata
@@ -40,6 +36,13 @@ import polars as pl
 import typer
 
 from rogen_aging.config import find_repo_root
+from rogen_aging.eqtl.client import (
+    FTP_SUMSTATS_BASE,
+    OBSERVED_SUMSTATS_HEADER,
+    DatasetRef,
+    EqtlTabixClient,
+    PanelVariant as ClientPanelVariant,
+)
 
 REPO_ROOT = find_repo_root()
 
@@ -56,12 +59,11 @@ SYNTHETIC_DIR = REPO_ROOT / "tests" / "fixtures" / "eqtl_catalogue_synthetic"
 SYNTHETIC_WITH_QTS = SYNTHETIC_DIR / "eqtl_datasets_used_with_qts.synthetic.tsv"
 INTEGRATED_SCRIPT = REPO_ROOT / "scripts" / "longevity" / "integrated_evidence.py"
 
-HTTPS_SUMSTATS_URL = "https://ftp.ebi.ac.uk/pub/databases/spot/eQTL/sumstats/"
+HTTPS_SUMSTATS_URL = FTP_SUMSTATS_BASE
 ACCESS_DOCS_URL = "https://www.ebi.ac.uk/eqtl/Data_access/"
 COLUMNS_MD_URL = (
     "https://github.com/eQTL-Catalogue/eQTL-Catalogue-resources/blob/master/" "tabix/Columns.md"
 )
-MIN_REQUEST_INTERVAL_S = 2.0
 EXPECTED_PANEL_N = 47
 EXPECTED_DATASET_N = 14
 EXPECTED_PAIRS = EXPECTED_PANEL_N * EXPECTED_DATASET_N  # 658
@@ -69,12 +71,9 @@ GROUND_TRUTH_LABELS = {"GWAS support": 1, "eQTL support": 16, "population differ
 
 PairStatus = Literal["returned", "no data", "error"]
 
-# Catalogue .all.tsv.gz header fields commonly present (Columns.md). Synthetic
-# dry-run rows use this order; live mode always prefers the file's own header.
-SYNTHETIC_HEADER = (
-    "molecular_trait_id\tchromosome\tposition\tref\talt\tvariant\tma_samples\t"
-    "maf\tpvalue\tbeta\tse\ttype\tac\tan\tr2\tgene_id\tmedian_tpm\trsid"
-)
+# Live header observed from FTP (kept for dry-run / offline parse). Includes
+# molecular_trait_object_id as in the real .all.tsv.gz files.
+SYNTHETIC_HEADER = OBSERVED_SUMSTATS_HEADER
 
 
 @dataclass(frozen=True)
@@ -198,59 +197,25 @@ def region_string(variant: PanelVariant) -> str:
     return f"{variant.chrom}:{variant.pos}-{variant.pos}"
 
 
-class RateLimiter:
-    def __init__(self, interval_s: float = MIN_REQUEST_INTERVAL_S) -> None:
-        self.interval_s = interval_s
-        self._last = 0.0
-
-    def wait(self) -> None:
-        now = time.monotonic()
-        delay = self.interval_s - (now - self._last)
-        if delay > 0:
-            time.sleep(delay)
-        self._last = time.monotonic()
-
-
-def ensure_tabix() -> str:
-    path = shutil.which("tabix")
-    assert path, (
-        "MISSING TOOL: tabix. Activate micromamba env rogen-tools " "(htslib) before live mode."
-    )
-    return path
-
-
-def run_tabix_live(
-    *,
-    tabix_bin: str,
-    url: str,
-    region: str,
-    limiter: RateLimiter,
-) -> tuple[PairStatus, str, str]:
-    """Return (status, body, error_text). Body includes no header."""
-    limiter.wait()
-    completed = subprocess.run(
-        [tabix_bin, url, region],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode != 0:
-        return "error", "", completed.stderr.strip() or completed.stdout.strip()
-    body = completed.stdout
-    if not body.strip():
-        return "no data", "", ""
-    return "returned", body, ""
-
-
 def write_synthetic_cache_body(variant: PanelVariant) -> str:
-    """Synthetic tabix body: one matching row + header comment label."""
-    # Header is stored separately in cache meta; body is tabix-like data lines.
-    # Return one allele-matched row for the first chrom/pos so matching is exercised.
+    """Synthetic tabix body matching OBSERVED_SUMSTATS_HEADER column order."""
     return (
         f"ENSG00000000001\t{variant.chrom}\t{variant.pos}\t{variant.ref}\t"
         f"{variant.alt}\tchr{variant.chrom}_{variant.pos}_{variant.ref}_{variant.alt}"
         f"\t10\t0.1\t1e-4\t0.25\t0.05\tSNP\t20\t100\t1.0\t"
-        f"ENSG00000000001\t5.0\t{variant.rsid}\n"
+        f"ENSG00000000001\tENSG00000000001\t5.0\t{variant.rsid}\n"
+    )
+
+
+def _to_dataset_ref(dataset: DatasetRow, tissue_label: str = "") -> DatasetRef:
+    return DatasetRef(
+        dataset_id=dataset.dataset_id,
+        study_id=dataset.qts_id,
+        study_label="",
+        tissue_label=tissue_label,
+        quant_method="ge",
+        sample_size="",
+        file_type=dataset.file_type,
     )
 
 
@@ -260,8 +225,7 @@ def query_pair(
     dataset: DatasetRow,
     cache_dir: Path,
     dry_run: bool,
-    tabix_bin: str | None,
-    limiter: RateLimiter,
+    client: EqtlTabixClient | None,
     cache_hits: list[str],
 ) -> dict[str, Any]:
     path = cache_path(cache_dir, dataset.dataset_id, variant.rsid)
@@ -291,7 +255,7 @@ def query_pair(
     if dry_run:
         # Synthetic offline response: alternate no-data / returned without network.
         if hash((dataset.dataset_id, variant.rsid)) % 5 == 0:
-            status = "no data"
+            status: PairStatus = "no data"
             body = ""
             header = SYNTHETIC_HEADER
             error = ""
@@ -301,37 +265,55 @@ def query_pair(
             header = SYNTHETIC_HEADER
             error = ""
         label = "synthetic"
-    else:
-        assert tabix_bin is not None
-        status, body, error = run_tabix_live(
-            tabix_bin=tabix_bin, url=url, region=region, limiter=limiter
-        )
-        header = ""  # filled by caller via curl once per dataset if needed
-        label = "live"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        meta = {
+            "status": status,
+            "file_url": url,
+            "region": region,
+            "header": header,
+            "error": error,
+            "label": label,
+            "written_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        return {
+            "dataset_id": dataset.dataset_id,
+            "rsid": variant.rsid,
+            "status": status,
+            "cache_hit": False,
+            "cache_path": str(path),
+            "file_url": url,
+            "region": region,
+            "body": body,
+            "header": header,
+            "error": error,
+        }
 
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    path.write_text(body, encoding="utf-8")
-    meta = {
-        "status": status,
-        "file_url": url,
-        "region": region,
-        "header": header,
-        "error": error,
-        "label": label,
-        "written_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
-    meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    assert client is not None
+    client_variant = ClientPanelVariant(
+        rsid=variant.rsid,
+        chrom=variant.chrom,
+        pos=variant.pos,
+        ref=variant.ref,
+        alt=variant.alt,
+    )
+    result = client.query_pair(
+        variant=client_variant,
+        dataset=_to_dataset_ref(dataset),
+        header=client._headers_by_dataset.get(dataset.dataset_id, ""),
+    )
     return {
-        "dataset_id": dataset.dataset_id,
-        "rsid": variant.rsid,
-        "status": status,
-        "cache_hit": False,
-        "cache_path": str(path),
-        "file_url": url,
-        "region": region,
-        "body": body,
-        "header": header,
-        "error": error,
+        "dataset_id": result.dataset_id,
+        "rsid": result.rsid,
+        "status": result.status,
+        "cache_hit": result.cache_hit,
+        "cache_path": result.cache_path,
+        "file_url": result.file_url,
+        "region": result.region,
+        "body": result.body,
+        "header": result.header,
+        "error": result.error,
     }
 
 
@@ -592,25 +574,30 @@ def main(
         out.resolve() != old.resolve()
     ), "REFUSING TO OVERWRITE results/eqtl_associations_full.csv"
 
+    client: EqtlTabixClient | None = None
     if dry_run:
         write_synthetic_with_qts(SYNTHETIC_WITH_QTS)
         datasets = SYNTHETIC_WITH_QTS
         if cache_dir.resolve() == DEFAULT_CACHE.resolve():
             cache_dir = SYNTHETIC_DIR / "cache_seed"
         mode = "dry-run-synthetic"
-        tabix_bin = None
     else:
-        mode = "live-tabix-https"
-        tabix_bin = ensure_tabix()
+        mode = "live-tabix-ftp"
+        client = EqtlTabixClient(cache_dir=cache_dir, max_retries=4)
+        client.check_assembly("GRCh38")
 
     variants = load_panel(panel)
     dataset_rows = load_datasets(datasets)
-    limiter = RateLimiter()
     cache_hits: list[str] = []
     pair_records: list[dict[str, Any]] = []
     association_rows: list[dict[str, Any]] = []
     # Optional: one header per dataset in live mode (caller may pre-seed cache meta).
     headers_by_dataset: dict[str, str] = {}
+
+    if client is not None:
+        for dataset in dataset_rows:
+            ref = _to_dataset_ref(dataset)
+            headers_by_dataset[dataset.dataset_id] = client.fetch_header(ref)
 
     for dataset in dataset_rows:
         for variant in variants:
@@ -619,8 +606,7 @@ def main(
                 dataset=dataset,
                 cache_dir=cache_dir,
                 dry_run=dry_run,
-                tabix_bin=tabix_bin,
-                limiter=limiter,
+                client=client,
                 cache_hits=cache_hits,
             )
             header = result["header"] or headers_by_dataset.get(dataset.dataset_id, "")
@@ -654,6 +640,13 @@ def main(
 
     pair_counts = account_pairs(pair_records)
     typer.echo(f"pair_counts={pair_counts} total={sum(pair_counts.values())}")
+
+    if association_rows and client is not None:
+        association_rows = client.apply_bh_within_query(association_rows)
+    elif association_rows:
+        # Dry-run: still label within-query BH on returned synthetic rows.
+        dry_client = EqtlTabixClient(cache_dir=cache_dir, min_interval_s=0.0, max_retries=3)
+        association_rows = dry_client.apply_bh_within_query(association_rows)
 
     new_frame = (
         pl.DataFrame(association_rows)
@@ -715,11 +708,10 @@ def main(
             "python": sys.version.split()[0],
             "polars": _package_version("polars"),
             "typer": _package_version("typer"),
-            "tabix": (
-                subprocess.check_output([tabix_bin, "--version"], text=True).splitlines()[0]
-                if tabix_bin
-                else "not used (dry-run)"
+            "pysam": (
+                _package_version("pysam") if not dry_run else "not used (dry-run)"
             ),
+            "access": "EqtlTabixClient tabix on FTP sumstats (no REST)",
         },
         "inputs": {
             "panel": {"path": str(panel), "sha256": _sha256(panel)},
