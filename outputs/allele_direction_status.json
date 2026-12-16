@@ -1,0 +1,76 @@
+{
+  "generated_at_utc": "2026-12-16T21:32:16Z",
+  "git_commit": "556bf92255c867ae4787a940478bf44159a144ea",
+  "python": "3.12.3",
+  "polars": "1.35.1",
+  "typer": "0.24.1",
+  "before": {
+    "n_rows": 47,
+    "n_filled_allele": 0,
+    "n_filled_pmid": 0
+  },
+  "after": {
+    "n_rows": 47,
+    "n_filled_allele": 0,
+    "n_filled_pmid": 0
+  },
+  "worklist": {
+    "path": "outputs/allele_direction_worklist.csv",
+    "n_rows": 74,
+    "sha256": "15c092290ef6bf18e3068c4b5fd11925023063ed0d1aa57fee5ec79d108c35fe"
+  },
+  "inputs": {
+    "curation": {
+      "path": "data/curation/longevity_allele_direction.csv",
+      "sha256": "90e140dd65055d441bd0a84f09e0783e4a3e26cfa53d37e4f260f5fa4afa8ac8"
+    },
+    "variants": {
+      "path": "data/processed/variants_47_input_v2.csv",
+      "sha256": "c3d1393a18943d2f99227f90186ed88a1ef896a5df451b77cc0d6432ec7be4e5"
+    },
+    "evidence": {
+      "path": "data/processed/allele_evidence_47.csv",
+      "sha256": "257b2333e025d32783f467b9d5613a4e5cc28449fda959a45774c6ab023b9199"
+    },
+    "audit": {
+      "path": "analysis/panel/allele_audit_47.csv",
+      "sha256": "8ecac3c613d06c9636d6d246861a4fba467f06755fcb671fd14e4ab6fc598368"
+    }
+  },
+  "pmids_found_in_repo": {
+    "20624856": {
+      "paths": [
+        "analysis/FOXO1_longevity_analysis.md",
+        "docs/analysis/FOXO1_longevity_analysis.md"
+      ],
+      "pmid_check": "Kanao T 2010 Activation of FoxO by LRRK2 induces expression of proapoptotic proteins and alters survival of postmitotic dopaminergic neuron in Drosophila."
+    },
+    "21443682": {
+      "paths": [
+        "analysis/FOXO1_longevity_analysis.md",
+        "docs/analysis/FOXO1_longevity_analysis.md"
+      ],
+      "pmid_check": "Slack C 2011 dFOXO-independent effects of reduced insulin-like signaling in Drosophila."
+    },
+    "21518241": {
+      "paths": [
+        "analysis/FOXO1_longevity_analysis.md",
+        "docs/analysis/FOXO1_longevity_analysis.md"
+      ],
+      "pmid_check": "Yamamoto R 2011 Insulin receptor substrate chico acts with the transcription factor FOXO to extend Drosophila lifespan."
+    },
+    "31413261": {
+      "paths": [
+        "docs/gwas/README_deelen2019_GCST008598.txt",
+        "docs/gwas/README_deelen2019_GCST008599.txt"
+      ],
+      "pmid_check": "Deelen J 2019 A meta-analysis of genome-wide association studies identifies multiple longevity genes."
+    }
+  },
+  "rules": {
+    "no_allele_direction_inference": true,
+    "multi_allelic_keep_all_alts": true,
+    "no_strand_resolve_from_allele_letters": true,
+    "human_fill_fields_left_empty_unless_literal_in_curation": true
+  }
+}

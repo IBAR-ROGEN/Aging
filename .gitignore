@@ -95,6 +95,9 @@ results/*
 !results/.gitkeep
 outputs/*
 !outputs/.gitkeep
+!outputs/allele_direction_worklist.csv
+!outputs/allele_direction_status.json
+!outputs/allele_direction_validator_report.json
 outputs/predictions/
 figures/*
 !figures/.gitkeep
@@ -154,6 +157,7 @@ analysis/clocks_benchmark/run.log
 !data/curation/longevity_allele_direction.csv
 !data/network/*.csv
 !manuscript/tables/*.csv
+!outputs/allele_direction_worklist.csv
 *.tsv
 !analysis/panel/ro_longevity_panel_sanity.tsv
 !analysis/panel/tsi_nfe_allele_audit.tsv
