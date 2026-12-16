@@ -45,12 +45,13 @@ def test_parse_tabix_rows_matches_chrom_pos_alleles_not_rsid() -> None:
     dataset = mod.DatasetRow(dataset_id="QTD000146", qts_id="QTS000999", file_type=".all.tsv.gz")
     header = mod.SYNTHETIC_HEADER
     # Wrong rsid in file, correct chrom/pos/alleles → kept
+    # Column order matches OBSERVED_SUMSTATS_HEADER (includes molecular_trait_object_id).
     body = (
         "ENSG1\t1\t100\tA\tG\tchr1_100_A_G\t10\t0.1\t1e-4\t0.25\t0.05\tSNP\t"
-        "20\t100\t1.0\tENSG1\t5.0\trsOTHER\n"
+        "20\t100\t1.0\tENSG1\tENSG1\t5.0\trsOTHER\n"
         # Wrong alt → dropped
         "ENSG1\t1\t100\tA\tT\tchr1_100_A_T\t10\t0.1\t1e-4\t0.25\t0.05\tSNP\t"
-        "20\t100\t1.0\tENSG1\t5.0\trsOTHER\n"
+        "20\t100\t1.0\tENSG1\tENSG1\t5.0\trsOTHER\n"
     )
     rows = mod.parse_tabix_rows(header=header, body=body, variant=variant, dataset=dataset)
     assert len(rows) == 1
