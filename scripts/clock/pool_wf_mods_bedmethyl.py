@@ -53,7 +53,7 @@ SUM_COLS = {
 
 
 def _open(path: Path):
-    return gzip.open(path, "rt") if str(path).endswith(".gz") else open(path, "rt")
+    return gzip.open(path, "rt") if str(path).endswith(".gz") else open(path)
 
 
 def _sha256(path: Path) -> str:
@@ -145,7 +145,7 @@ def main() -> None:
     stats = pool(a.inputs, a.out)
     prov = {
         "script": "scripts/clock/pool_wf_mods_bedmethyl.py",
-        "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "created_utc": dt.datetime.now(dt.UTC).isoformat(),
         "python": sys.version.split()[0],
         "git_commit": subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True
