@@ -173,8 +173,11 @@ data/cache/eqtl_catalogue/
 
 # Excel / workbook artifacts (allow manuscript + known small inputs)
 *.xlsx
+*.xls
 !manuscript/tables/*.xlsx
 !analysis/_manifest_input.xlsx
+# Local MitoCarta download + provenance (documented in docs/mitocarta_input.md)
+data/external/PROVENANCE.md
 
 # Trained model binaries (regenerate locally; keep directory placeholder)
 models/*
