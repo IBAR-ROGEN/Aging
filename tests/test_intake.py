@@ -6,6 +6,7 @@ Fixtures are created inside ``tmp_path``. No sequencing data is downloaded.
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import stat
 import subprocess
@@ -585,3 +586,107 @@ def test_oversized_allowed_fastq_is_still_accepted(
     assert published.is_file()
     assert published.stat().st_size == payload.stat().st_size
     assert (custodian / "linkage.tsv").is_file()
+
+
+def _hide_samtools(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Force the pysam BAM rewrite path even when samtools is on PATH."""
+    real_which = shutil.which
+
+    def _which(cmd: str, mode: int = os.F_OK, path: str | None = None) -> str | None:
+        if cmd == "samtools":
+            return None
+        return real_which(cmd, mode=mode, path=path)
+
+    monkeypatch.setattr(shutil, "which", _which)
+
+
+def _write_synthetic_bam_with_rg(
+    path: Path,
+    *,
+    rg_id: str,
+    sm: str,
+    lb: str,
+    contig: str = "chr1",
+) -> None:
+    """Write a tiny labelled-synthetic BAM via pysam (not real sequencing)."""
+    pysam = pytest.importorskip("pysam")
+    header = {
+        "HD": {"VN": "1.6", "SO": "unsorted"},
+        "SQ": [{"SN": contig, "LN": 1000}],
+        "RG": [{"ID": rg_id, "SM": sm, "LB": lb}],
+        "PG": [{"ID": "bwa", "PN": "bwa", "CL": f"bwa mem ref {sm}.fastq"}],
+    }
+    with pysam.AlignmentFile(str(path), "wb", header=header) as outbound:
+        read = pysam.AlignedSegment()
+        read.query_name = "r1"
+        read.query_sequence = "A"
+        read.flag = 0
+        read.reference_id = 0
+        read.reference_start = 0
+        read.mapping_quality = 60
+        read.cigar = ((0, 1),)
+        read.query_qualities = pysam.qualitystring_to_array("F")
+        read.set_tag("RG", rg_id, value_type="Z")
+        outbound.write(read)
+
+
+def test_bam_read_group_rewrite_via_pysam(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Same RG rewrite logic as the samtools skip test, using pysam + synthetic BAM."""
+    _hide_samtools(monkeypatch)
+    delivery = tmp_path / "delivery"
+    delivery.mkdir()
+    bam = delivery / "reads.bam"
+    _write_synthetic_bam_with_rg(bam, rg_id=_SAMPLE, sm=_SAMPLE, lb=_SAMPLE)
+    manifest = tmp_path / "manifest.tsv"
+    _write_manifest(manifest, [_row("reads.bam", "bam", _sha256(bam))])
+    out_dir = tmp_path / "out"
+    custodian = tmp_path / "custodian"
+    key = _place_key(tmp_path / "pseudo.key", monkeypatch)
+
+    run_intake(manifest, delivery, out_dir, custodian)
+
+    pysam = pytest.importorskip("pysam")
+    pseudonym = pseudonym_for(key, _SAMPLE)
+    published = out_dir / f"{pseudonym}.bam"
+    assert published.is_file()
+    with pysam.AlignmentFile(str(published), "rb") as handle:
+        header_text = str(handle.header)
+        assert _SAMPLE not in header_text
+        assert f"SM:{pseudonym}" in header_text
+        records = list(handle.fetch(until_eof=True))
+    assert len(records) == 1
+    assert records[0].get_tag("RG") == pseudonym
+    report = (out_dir / "intake_report.json").read_text(encoding="utf-8")
+    assert _SAMPLE.lower() not in report.lower()
+
+
+def test_bam_read_group_sm_alias_is_rewritten_via_pysam(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Alias SM values are scrubbed on the pysam path (mirrors samtools skip test)."""
+    _hide_samtools(monkeypatch)
+    delivery = tmp_path / "delivery"
+    delivery.mkdir()
+    bam = delivery / "reads.bam"
+    _write_synthetic_bam_with_rg(bam, rg_id="HG002", sm="NA24385", lb="GM24385", contig="chr20")
+    manifest = tmp_path / "manifest.tsv"
+    row = _row("reads.bam", "bam", _sha256(bam))
+    row["original_sample_id"] = "HG002"
+    row["aliases"] = "NA24385,GM24385"
+    _write_manifest(manifest, [row])
+    out_dir = tmp_path / "out"
+    custodian = tmp_path / "custodian"
+    key = _place_key(tmp_path / "pseudo.key", monkeypatch)
+
+    run_intake(manifest, delivery, out_dir, custodian)
+
+    pysam = pytest.importorskip("pysam")
+    pseudonym = pseudonym_for(key, "HG002")
+    with pysam.AlignmentFile(str(out_dir / f"{pseudonym}.bam"), "rb") as handle:
+        header_text = str(handle.header)
+        assert "NA24385" not in header_text
+        assert "GM24385" not in header_text
+        assert "HG002" not in header_text
+        assert f"SM:{pseudonym}" in header_text
+        records = list(handle.fetch(until_eof=True))
+    assert records[0].get_tag("RG") == pseudonym

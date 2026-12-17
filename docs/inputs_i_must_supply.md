@@ -1,0 +1,17 @@
+# Inputs I must supply
+
+Derived only from `docs/clock_inputs_audit.md`, `docs/mtdna_validation_samples_REQUEST.md`, and `docs/january_plan.md`. No guessed download locations beyond what those docs already name.
+
+| Path the code expects | Format / schema | Acceptance test | Task unblocked |
+|-----------------------|-----------------|-----------------|----------------|
+| `data/external/mtdna_validation_samples.csv` | CSV with columns `sample_id,expected_haplogroup,haplogroup_source,alignment_accession,access`; ≥10 rows; `access=public` only (no controlled) | `uv run validate_mtdna_samples --samples data/external/mtdna_validation_samples.csv` | January plan item 3 — mtDNA concordance; clears T7/REQUEST stop for samples |
+| `data/external/mtdna/numt_mask.bed` | BED intervals for NUMT masking (`config/mtdna_calling.yaml` `numt_mask`) | Concordance / extract path loads mask without missing-file stop; NUMT flagging runs | January plan item 3 — mtDNA with NUMT |
+| Readable Human MitoCarta3.0 workbook at code default `data/external/Human.MitoCarta3.0.xlsx` **or** approved lockfile reader / converted `.xlsx` from official `.xls` | Excel sheet `A Human MitoCarta3.0`, columns `Symbol`, `MitoPathways`; human gene rows vs Broad **1136** | openpyxl opens workbook; sheet + gene count recorded; `scripts/mito/mitocarta_panel_overlap.py` can run | January plan item 3 / X3–Y3 MitoCarta overlap |
+| Zhou HM450 hg38 manifest at script default `data/dryrun/reference/HM450.hg38.manifest.tsv.gz` (or explicit CLI path) in this worktree without relying on ad-hoc symlink | gzip TSV with `CpG_chrm`, `CpG_beg`, `CpG_end`, `probeID` | ONT vs bisulfite / clock coverage scripts find the manifest; related skip clears when path present | January plan item 4 — clock validation inputs |
+| `data/methylation/HM450_probe_annotation.csv` | Probe annotation CSV named by `config/default.yaml` / evaluate script | `evaluate_methylation_clock` path that reads probe annotation finds the file | January plan item 4 |
+| Fallback clock `models/methylation_clock_v1.joblib` in this worktree if fallback path is used | joblib model artifact | Loader finds fallback when primary path not selected | January plan item 4 (optional if primary Hannum joblib always used) |
+| pyaging clock weights for `horvath2013` / `hannum` in documented cache / Hub fetch location | pyaging Hub artifacts (`pyaging/<clock>` / `lucascamillomd/pyaging-data`) | ONT vs bisulfite pyaging load succeeds when those clocks are requested | January plan item 4 |
+| Human-curated alleles / comparison / source_pmid from **original publications** into `data/curation/longevity_allele_direction.csv` | Filled worksheet cells; strand for palindromes only from paper context | `uv run python scripts/curation/validate_longevity_allele_direction.py` for completed rows | January plan item 1 (and item 6 benchmark after) |
+| RAP data-dictionary confirmation for every `TO VERIFY` UKB field; restored `outputs/ukb_cost_estimate.md` if cost ceilings required | Per `docs/ukb_protocol_gap_review.md` / checklist | Checklist gaps closed without invented field ids | January plan item 5 |
+
+Notes already on disk that are **not** substitutes for the rows above: allele-direction packets under `outputs/allele_direction_packets/` (leads only, R14); eQTL outputs under `outputs/` (gitignored); primary Hannum retrain joblib present at `models/gse40279_hannum450k_elasticnet.joblib`.

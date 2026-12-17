@@ -22,6 +22,22 @@ Recorded on `overnight/2026-12-17` (Asia/Jerusalem). Throwaway worktree at
 
 **New skips vs `a90cae9`:** **0** (same five reasons). Passed count rose on HEAD because overnight tests were added; skips did not.
 
+## Y4 note (samtools skips left in place)
+
+The five historical skip reasons above remain the documented baseline. On HEAD after X8, the Zhou-manifest skip may be inactive while `data/dryrun` is symlinked to the original checkout (then **4** active skips: samtools×2, pod5 unscanned fixture, `snps_validated.csv`).
+
+Samtools-gated tests are **unchanged** (still skip when `samtools` is absent):
+
+- `tests/test_intake.py::test_bam_read_group_rewrite`
+- `tests/test_intake.py::test_bam_read_group_sm_alias_is_rewritten`
+
+New pysam synthetic BAM tests cover the same RG rewrite logic via `_pysam_reheader` (samtools hidden with monkeypatch):
+
+- `tests/test_intake.py::test_bam_read_group_rewrite_via_pysam`
+- `tests/test_intake.py::test_bam_read_group_sm_alias_is_rewritten_via_pysam`
+
+Intake rewrite prefers samtools when present, else pysam (`src/rogen_aging/intake/rewrite.py::_rewrite_alignment`). No STOP: logic does not require the samtools binary exclusively.
+
 ## `test_command_consistency` (V6)
 
 Re-read `docs/test_command_consistency.md` against `.github/workflows/ci.yml`.

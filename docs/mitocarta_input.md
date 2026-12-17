@@ -34,6 +34,22 @@ Source URL:
 | openpyxl | yes (`>=3.1.5`) | FAIL — does not support old `.xls` |
 | xlrd | no | not available (do not install) |
 
-**Sheet names:** not read (see `docs/overnight_stops/X3_STOP.md`).
+**Sheet names:** not read (see `docs/overnight_stops/X3_STOP.md` and `docs/overnight_stops/Y3_STOP.md`).
 **In-file human gene count:** not read.
 **Code expectation:** `scripts/mito/mitocarta_panel_overlap.py` defaults to `.xlsx`, sheet `A Human MitoCarta3.0`, columns `Symbol` / `MitoPathways`.
+
+## Y3 converter check (2026-12-17 Asia/Jerusalem)
+
+| Check | Result |
+|-------|--------|
+| `soffice` / `libreoffice` on PATH | not found |
+| `xlrd` in lockfile | absent |
+| Converted `.xlsx` | not produced |
+| `.xls` SHA-256 | `e6ada0ae8dcd5447a5efb6f77c69a1c10b1ffa66521540a1e81b92c61e5505f2` |
+| `.xlsx` SHA-256 | n/a (no conversion) |
+
+User one-liner (do not run overnight without LibreOffice installed):
+
+```bash
+soffice --headless --convert-to xlsx --outdir data/external data/external/Human.MitoCarta3.0.xls
+```
