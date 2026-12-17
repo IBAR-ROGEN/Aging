@@ -5,18 +5,29 @@ from __future__ import annotations
 import gzip
 import importlib.util
 import json
+import sys
 from pathlib import Path
+
+import pytest
 
 
 def _load_merge_mod():
-    import sys
-
     path = Path("scripts/clock/pool_bedmethyl_haplotypes.py")
     name = "pool_bedmethyl_haplotypes"
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _load_recovered_mod():
+    path = Path("scripts/clock/pool_wf_mods_bedmethyl.py")
+    assert path.is_file()
+    spec = importlib.util.spec_from_file_location("pool_wf_mods_bedmethyl", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
@@ -48,7 +59,7 @@ def _row(
 
 
 def test_merge_sums_coverage_and_follows_fai_order(tmp_path: Path) -> None:
-    merge_haplotypes = _load_merge_mod().merge_haplotypes
+    mod = _load_merge_mod()
     fai = tmp_path / "tiny.fai"
     # fai order chr2 before chr10 (unlike lexicographic bed order)
     fai.write_text("chr2\t100\t0\t50\t51\nchr10\t100\t100\t50\t51\n", encoding="utf-8")
@@ -81,7 +92,13 @@ def test_merge_sums_coverage_and_follows_fai_order(tmp_path: Path) -> None:
 
     out = tmp_path / "merged.bedmethyl.gz"
     qc_path = tmp_path / "qc.json"
-    qc = merge_haplotypes([hap1, hap2], fai, out, qc_path)
+    qc = mod.merge_haplotypes(
+        [hap1, hap2],
+        out,
+        qc_path,
+        contig_order=mod.ContigOrder.fai,
+        fai=fai,
+    )
 
     assert qc["chromosome_order_matches_fai"] is True
     assert qc["emitted_contig_order"] == ["chr2", "chr10"]
@@ -102,14 +119,93 @@ def test_merge_sums_coverage_and_follows_fai_order(tmp_path: Path) -> None:
     assert m_row[10] == "40.00"
 
 
-def test_recovered_pool_wf_mods_bedmethyl_sums(tmp_path: Path) -> None:
-    path = Path("scripts/clock/pool_wf_mods_bedmethyl.py")
-    assert path.is_file()
-    spec = importlib.util.spec_from_file_location("pool_wf_mods_bedmethyl", path)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+def test_lexicographic_output_matches_recovered_byte_for_byte(tmp_path: Path) -> None:
+    merge_mod = _load_merge_mod()
+    recovered = _load_recovered_mod()
 
+    a = tmp_path / "a.bedmethyl"
+    b = tmp_path / "b.bedmethyl"
+    # Lexicographic contig order: chr1 before chr10 (matches recovered RANK).
+    a.write_text(
+        "\n".join(
+            [
+                _row("chr1", 1, "h", 5, 0),
+                _row("chr1", 1, "m", 5, 1),
+                _row("chr10", 3, "m", 2, 1),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    b.write_text(
+        "\n".join(
+            [
+                _row("chr1", 1, "h", 7, 1),
+                _row("chr1", 1, "m", 7, 2),
+                _row("chr10", 3, "m", 4, 0),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    out_recovered = tmp_path / "recovered.bedmethyl.gz"
+    out_lex = tmp_path / "lex.bedmethyl.gz"
+    qc_path = tmp_path / "lex_qc.json"
+
+    recovered.pool([a, b], out_recovered)
+    qc = merge_mod.merge_haplotypes(
+        [a, b],
+        out_lex,
+        qc_path,
+        contig_order=merge_mod.ContigOrder.lexicographic,
+    )
+
+    with gzip.open(out_recovered, "rb") as handle:
+        recovered_bytes = handle.read()
+    with gzip.open(out_lex, "rb") as handle:
+        lex_bytes = handle.read()
+    assert lex_bytes == recovered_bytes
+    assert qc["totals_check"]["coverage_mismatch_count"] == 0
+    assert qc["contig_order"] == "lexicographic"
+    assert qc["emitted_contig_order"] == ["chr1", "chr10"]
+
+
+def test_fai_mode_fails_loudly_on_lex_ordered_input(tmp_path: Path) -> None:
+    mod = _load_merge_mod()
+    fai = tmp_path / "tiny.fai"
+    # .fai order: chr1, chr2 (lex bed with chr10 before chr2 will fail under fai rank)
+    fai.write_text(
+        "chr1\t100\t0\t50\t51\nchr2\t100\t100\t50\t51\nchr10\t100\t200\t50\t51\n",
+        encoding="utf-8",
+    )
+    hap = tmp_path / "lex.bedmethyl"
+    # Lexicographic stream: chr1 → chr10 → chr2 (unsorted for .fai rank)
+    hap.write_text(
+        "\n".join(
+            [
+                _row("chr1", 1, "m", 1, 0),
+                _row("chr10", 1, "m", 1, 0),
+                _row("chr2", 1, "m", 1, 0),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "out.bedmethyl.gz"
+    qc_path = tmp_path / "qc.json"
+    with pytest.raises(RuntimeError, match=r"not sorted in .*lex\.bedmethyl"):
+        mod.merge_haplotypes(
+            [hap],
+            out,
+            qc_path,
+            contig_order=mod.ContigOrder.fai,
+            fai=fai,
+        )
+
+
+def test_recovered_pool_wf_mods_bedmethyl_sums(tmp_path: Path) -> None:
+    mod = _load_recovered_mod()
     a = tmp_path / "a.bedmethyl"
     b = tmp_path / "b.bedmethyl"
     # text-sorted contig order expected by recovered script (chr1 then chr10)
@@ -135,8 +231,6 @@ def test_dryrun_sample_comparison_note() -> None:
     )
     qc_path = original / "outputs" / "merge_qc.json"
     if not sample.is_file() or not qc_path.is_file():
-        import pytest
-
         pytest.skip("original-checkout dry-run SAMPLE / merge_qc.json not present")
     qc = json.loads(qc_path.read_text(encoding="utf-8"))
     # Existing dry-run merge used .fai order and reported zero coverage mismatches.
