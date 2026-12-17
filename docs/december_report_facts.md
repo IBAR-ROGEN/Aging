@@ -4,13 +4,17 @@ Worktree: `/Users/mityatoren/code/rogen-overnight` (`overnight/2026-12-17`).
 Original checkout (read-only for gitignored outputs): `/Users/mityatoren/code/rogen_aging`.  
 Sources named per fact. Numbers copied as written. No interpretation.
 
-## Tests (fresh run)
+## Tests (session milestones)
 
-- Command: `uv run pytest -q`
-- Date/time (Asia/Jerusalem): `2026-12-17 00:08:53 IST` (from `date` immediately before the run)
-- Result line: `261 passed, 5 skipped, 3 warnings in 24.64s`
-- Exit code: `0`
-- Collect-only: `uv run pytest --collect-only -q` → `266 tests collected in 1.60s`
+| When | Command | Result | Source |
+|------|---------|--------|--------|
+| T9 facts authorship | `uv run pytest -q` | 261 passed, 5 skipped, 3 warnings | this file (earlier) |
+| U10 | `uv run pytest -q -rs` | **272 passed, 5 skipped** | `docs/overnight_run_report.md` |
+| V8 | `uv run pytest -q -rs` | **277 passed, 5 skipped** | `docs/overnight_run_report.md` |
+| X8 | `uv run pytest -q -rs` | **283 passed, 4 skipped** | `docs/overnight_run_report.md` (Zhou skip inactive with `data/dryrun` symlink) |
+| Y9 | `uv run pytest -q -rs` | **291 passed, 4 skipped, 3 warnings** | `docs/overnight_run_report.md` |
+
+Historical five skip reasons (U5/V6): samtools×2; pod5 unscanned fixture; Zhou manifest missing; `snps_validated.csv` missing. Y4 added pysam synthetic BAM tests without removing samtools skips (`docs/skipped_tests.md`).
 
 ---
 
@@ -24,6 +28,9 @@ Sources named per fact. Numbers copied as written. No interpretation.
 | `/Users/mityatoren/code/rogen_aging/outputs/run_counts.json` | `worksheet_rows`: 47; `panel_rows`: 47; `rows_complete`: 0; `rows_incomplete`: 47; `rows_strand_flag`: 3; `rows_multi_allelic_not_selected`: 4; `rows_needs_manual_resolution`: 47; `rows_label_diff`: 47; `gwas_lookup_rows`: 141; `counted_at_utc`: `2026-12-16T12:36:32Z` |
 | `docs/allele_direction_status.md` (this branch) | Curation rows 47; non-empty allele 0; non-empty pmid 0; other-branch worklist rows 74; validator ready 0; PubMed esummary 4/4 `pmid_check` |
 | `INPUT_MANIFEST.md` | `data/curation/longevity_allele_direction.csv` 1,358 bytes; 47 × 7 |
+| `outputs/allele_direction_packets/index.csv` (X1; gitignored) | 47 rows; PubMed status `has_candidates=10`, `no_candidates_found=37`, `lookup_failed=0`; `strand_flag=needs_human_strand_check` on 3 |
+| `outputs/allele_direction_packets/index.csv` (Y2 second pass; gitignored) | Same 47 rows; `lead_status` `has_leads=25`, `no_leads_found=22`, `lookup_failed=0`; zero leads from all three sources (PubMed+Europe PMC+GWAS Catalog) = **22**; curation allele/comparison/source_pmid still empty (R14) |
+| `docs/allele_direction_packets_README.md` | Pass 1 PubMed; pass 2 Europe PMC OA + GWAS Catalog v2; GWAS effect alleles labelled secondary only |
 
 ---
 
@@ -36,20 +43,27 @@ Sources named per fact. Numbers copied as written. No interpretation.
 | `/Users/mityatoren/code/rogen_aging/outputs/merge_qc.json` | `chromosome_order_matches_fai`: true; `fai_contig_count`: 195; `haplotypes.hap1.n_rows`: 55009633; `hap2.n_rows`: 54613231; `totals_check.coverage_mismatch_count`: 0; `n_5mc_mismatch_count`: 0; `n_5hmc_mismatch_count`: 0; `pooled_file_used_as_result`: false |
 | `/Users/mityatoren/code/rogen_aging/outputs/longread_vs_bisulfite_summary.md` | Depth threshold: 10; All shared CpGs: n 27578816, Pearson r 0.977356, Spearman rho 0.946576, Mean absolute difference 0.051579; Clock CpGs: n 7908, Pearson r 0.978443, Spearman rho 0.932566, Mean absolute difference 0.050021; Clock probes in the model: 8000; Clock CpGs covered by long reads (depth >= 10): 7931; by bisulfite: 7967; by both: 7908; Totals-check coverage mismatches: 0; Feature count: 8000; Nonzero ElasticNet coefficients: 2314; FASTA index contigs: 195 |
 | `docs/pool_bedmethyl_dryrun_compare.md` | SAMPLE size 747861972 bytes; overnight byte re-merge **not comparable**; prior QC coverage_mismatch_count 0 |
+| `docs/pool_bedmethyl_dryrun_compare.md` (V2) | Lex default: both poolers rows_out **58045404**; decompressed SHA-256 identical `ca3d1e2c…4646`; coverage_mismatch_count **0** |
+| `docs/longread_vs_bisulfite_reproduction.md` (X5) | Re-run exit 0; `diff` vs prior summary empty; all n=27578816 r=0.977356; clock n=7908 r=0.978443 |
 | `scripts/clock/pool_wf_mods_bedmethyl.py` | Recovered on this branch from `origin/chore/sept-followup-to-main` @ `82623fd` |
-| `scripts/clock/pool_bedmethyl_haplotypes.py` | Re-implementation labeled in docstring; unit tests 3 passed |
+| `scripts/clock/pool_bedmethyl_haplotypes.py` | Re-implementation labeled in docstring; unit tests 3 passed; `--contig-order` lex default / fai opt-in |
 
 ---
 
 ## eQTL
 
-**Status + stop reason (REST Dec run):** stopped — `The eQTL Catalogue REST API returned HTTP 410 on four requests (backoff 2s, 4s, 8s) at 2026-12-16T12:58:19Z. Body: This API is no longer available. No variant queries were sent. Association tables were not written.` (`/Users/mityatoren/code/rogen_aging/outputs/eqtl_run_manifest.json`)
+**Earlier REST Dec run (original checkout):** stopped — `The eQTL Catalogue REST API returned HTTP 410 on four requests (backoff 2s, 4s, 8s) at 2026-12-16T12:58:19Z. Body: This API is no longer available. No variant queries were sent. Association tables were not written.` (`/Users/mityatoren/code/rogen_aging/outputs/eqtl_run_manifest.json`)
+
+**Overnight tabix December run (V5) + Y1 audit:** completed; assertion PASS.
 
 | Source | Fact |
 |--------|------|
-| `/Users/mityatoren/code/rogen_aging/outputs/eqtl_run_manifest.json` | `run_status`: `stopped`; `dataset_list_resolved`: false; `dataset_ids`: `[]`; four HTTP attempts each `http_status`: 410 |
+| `/Users/mityatoren/code/rogen_aging/outputs/eqtl_run_manifest.json` | Earlier REST: `run_status`: `stopped`; `dataset_list_resolved`: false; `dataset_ids`: `[]`; four HTTP attempts each `http_status`: 410 |
 | `docs/eqtl_smoke_test.md` (this branch, tabix client) | GTEx ge datasets from metadata: 49; brain+blood vs locked 14: exact match; smoke 3 variants × 2 datasets; all pair_status `returned`; after within-query BH: `n_significant_variants` 0; `n_host_genes_of_significant_variants` 0; `n_distinct_egenes` 0 |
 | `src/rogen_aging/eqtl/client.py` | `EqtlTabixClient` present on this branch |
+| `outputs/eqtl_run_manifest.json` (V5; gitignored) | Panel 47; datasets 14; processed 44; manual 3; failed 0; assert 44+3+0=47; pairs returned 610 / no data 6 / error 0; counts n_significant_variants=**12**, n_host_genes=**11**, n_distinct_egenes=**29** |
+| `docs/eqtl_run_summary.md` | Same disposition and three counts; “12/11/29” = those three FDR counts |
+| `docs/eqtl_run_audit.md` (Y1) | Recomputed from files: assertion **PASS**; unaccounted []; failed pairs 0; all 14 dataset ids in r7 metadata; correction scope within-query BH on returned rows only |
 
 ---
 

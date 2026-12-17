@@ -235,12 +235,49 @@ Earlier-task status snapshot (from this report; do not redo DONE):
 |------|--------|----------|----------|-------------------------|
 | Y0 | DONE | this section | none | fetch ok; clean; tip `539aa25`. |
 | Y1 | DONE | `docs/eqtl_run_audit.md` | none | Assert **PASS** 44+3+0=47; unaccounted []; 12/11/29 = n_significant_variants / n_host_genes / n_distinct_egenes; failed pairs 0 (no retry); 14 datasets each in r7. |
-| Y2 | — | — | — | — |
-| Y3 | — | — | — | — |
-| Y4 | — | — | — | — |
-| Y5 | — | — | — | — |
-| Y6 | — | — | — | — |
-| Y7 | — | — | — | — |
-| Y8 | — | — | — | — |
-| Y9 | — | — | — | — |
+| Y2 | DONE | `scripts/curation/enrich_allele_direction_leads.py`; `tests/test_allele_direction_leads.py`; README; gitignored packet/index update | none | Index **47** rows. `lead_status` from file: has_leads=**25**, no_leads_found=**22**, lookup_failed=**0**. Zero leads all three sources=**22**. X1 PubMed still has_candidates=10 / no_candidates_found=37. Strand flag kept on 3. Curation not filled (R14). Retrieval UTC `2026-12-17T21:35:25Z` (Asia/Jerusalem 23:35). |
+| Y3 | STOPPED | `docs/overnight_stops/Y3_STOP.md`; `docs/mitocarta_input.md` updated | no soffice/libreoffice; no xlrd in lockfile | `.xls` SHA-256 `e6ada0ae…5505f2`; one-liner `soffice --headless --convert-to xlsx --outdir data/external data/external/Human.MitoCarta3.0.xls`. |
+| Y4 | DONE | pysam BAM tests in `tests/test_intake.py`; `docs/skipped_tests.md` | none | Listed 5 historical skips; left samtools skips; +2 pysam tests. Logic falls back to pysam (no STOP). |
+| Y5 | DONE | `docs/input_hash_ledger.md` | none | EXISTS+DOES NOT EXIST paths; participant BAM/CRAM hash-only; no data committed. |
+| Y6 | DONE | `docs/input_manifest_corrections.md` | none | Proposal only; includes MitoCarta `.xls` vs `.xlsx`; INPUT_MANIFEST not edited. |
+| Y7 | DONE | `docs/inputs_i_must_supply.md` | none | From clock audit + mtDNA REQUEST + january_plan only. |
+| Y8 | DONE | `docs/december_report_facts.md`; `docs/december_technical_report_DRAFT.md` | none | Facts+draft refreshed; Y1 PASS so eQTL association counts included; `check_report_numbers.py` unmatched=**0**. |
+| Y9 | DONE | this finalize; push | none | ruff/mypy/compliance green; `uv run pytest -q -rs`: **291 passed, 4 skipped, 3 warnings**. vs U10 **272/5**; X8 **283/4**. |
+
+### Y9 CI-equivalent
+
+| Check | Result |
+|-------|--------|
+| `uv run ruff check src scripts tests` | All checks passed |
+| `uv run mypy src/rogen_aging` | Success: 76 source files |
+| `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
+| `uv run python scripts/dev/check_report_numbers.py` | unmatched=0 (draft_numbers_checked=143) |
+| `uv run pytest -q -rs` | **291 passed, 4 skipped, 3 warnings** |
+| Active skips | samtools×2; pod5 unscanned fixture; `snps_validated.csv` missing |
+
+`git rev-list --count origin/main..HEAD` printed after push below.
+
+### Morning commands
+
+```bash
+cd /Users/mityatoren/code/rogen-overnight
+git fetch origin
+git log --oneline origin/main..overnight/2026-12-17
+git rev-list --count origin/main..HEAD
+uv sync --extra dev --extra seq
+uv run pytest -q -rs
+uv run ruff check src scripts tests
+uv run mypy src/rogen_aging
+./scripts/dev/ukbb_ci_compliance_audit.sh
+uv run python scripts/dev/check_report_numbers.py
+uv run python scripts/curation/enrich_allele_direction_leads.py   # resumes secondary leads; gitignored outputs/
+# MitoCarta (user machine with LibreOffice):
+# soffice --headless --convert-to xlsx --outdir data/external data/external/Human.MitoCarta3.0.xls
+```
+
+### Questions for me
+
+None blocking. Binding priors unchanged (lex contig default; U8 mtDNA schema; keep duplicate clients/scripts; R14 allele/direction only from original publications).
+
+Optional (non-blocking): run LibreOffice convert for MitoCarta `.xls`→`.xlsx` on a machine with `soffice`, then record both SHA-256 + openpyxl gene count vs 1136.
 

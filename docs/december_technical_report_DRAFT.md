@@ -37,6 +37,12 @@ curation file's own documentation
 | Non-empty allele / pmid (this branch status doc) | 0 / 0 | `docs/allele_direction_status.md` |
 | Other-branch worklist rows / validator ready | 74 / 0 | `docs/allele_direction_status.md` |
 | PubMed esummary pmid_check | 4/4 | `docs/allele_direction_status.md` |
+| Evidence packets index rows | 47 | `docs/december_report_facts.md` ← `outputs/allele_direction_packets/index.csv` |
+| PubMed packet status counts | has_candidates 10; no_candidates_found 37; lookup_failed 0 | `docs/december_report_facts.md` |
+| Secondary lead_status counts (Europe PMC + GWAS Catalog pass) | has_leads 25; no_leads_found 22; lookup_failed 0 | `docs/december_report_facts.md` |
+| Zero leads from all three sources | 22 | `docs/december_report_facts.md` |
+| Strand flag on packets | needs_human_strand_check on 3 | `docs/december_report_facts.md` |
+| Allele/direction filled by agents | no (R14; curation columns stay empty) | `docs/december_report_facts.md` |
 
 ---
 
@@ -60,29 +66,34 @@ curation file's own documentation
 | Clock CpGs covered (long-read / bisulfite / both), depth ≥ 10 | 7931 / 7967 / 7908 | `outputs/longread_vs_bisulfite_summary.md` |
 | Nonzero ElasticNet coefficients | 2314 | `outputs/longread_vs_bisulfite_summary.md` |
 | SAMPLE merged bedMethyl size | 747861972 bytes | `docs/pool_bedmethyl_dryrun_compare.md` |
-| Overnight byte re-merge vs SAMPLE | not comparable | `docs/pool_bedmethyl_dryrun_compare.md` |
+| Overnight byte re-merge vs SAMPLE | not comparable (historical U7); V2 lex compare identical SHA | `docs/pool_bedmethyl_dryrun_compare.md` |
+| V2 lex pool rows_out / coverage mismatches | 58045404 / 0 | `docs/december_report_facts.md` |
+| X5 long-read vs bisulfite re-run | exit 0; diff empty; all n=27578816 r=0.977356; clock n=7908 r=0.978443 | `docs/december_report_facts.md` |
 | Recovered pool script | `scripts/clock/pool_wf_mods_bedmethyl.py` from `origin/chore/sept-followup-to-main` @ `82623fd` | `docs/december_report_facts.md` |
-| Re-implementation + unit tests | `scripts/clock/pool_bedmethyl_haplotypes.py`; 3 passed | `docs/december_report_facts.md` |
+| Re-implementation + unit tests | `scripts/clock/pool_bedmethyl_haplotypes.py`; 3 passed; `--contig-order` lex default | `docs/december_report_facts.md` |
 
 ---
 
 ## eQTL
 
-**Status (REST Dec run):** stopped — eQTL Catalogue REST API returned HTTP 410
-on four requests (backoff 2s, 4s, 8s) at 2026-12-16T12:58:19Z; body stated the
-API is no longer available; no variant queries; association tables not written
-[`outputs/eqtl_run_manifest.json`].
+**Earlier REST Dec run (original checkout):** stopped — eQTL Catalogue REST API
+returned HTTP 410 on four requests; no variant queries; association tables not
+written [`docs/december_report_facts.md`].
+
+**Overnight tabix December run (V5) + integrity audit (Y1):** completed;
+accounting assertion PASS (`docs/eqtl_run_audit.md`).
 
 | Item | Value | Source |
 |------|-------|--------|
-| REST run_status | stopped | `outputs/eqtl_run_manifest.json` |
-| dataset_list_resolved | false | `outputs/eqtl_run_manifest.json` |
-| dataset_ids | [] | `outputs/eqtl_run_manifest.json` |
-| HTTP attempts | four, each http_status 410 | `outputs/eqtl_run_manifest.json` |
+| Earlier REST run_status | stopped; four HTTP 410 | `docs/december_report_facts.md` |
 | GTEx ge datasets from metadata (tabix smoke) | 49 | `docs/eqtl_smoke_test.md` |
 | brain+blood vs locked 14 | exact match | `docs/eqtl_smoke_test.md` |
 | Smoke design | 3 variants × 2 datasets; all pair_status `returned` | `docs/eqtl_smoke_test.md` |
-| After within-query BH | n_significant_variants 0; n_host_genes_of_significant_variants 0; n_distinct_egenes 0 | `docs/eqtl_smoke_test.md` |
+| Smoke after within-query BH | n_significant_variants 0; n_host_genes 0; n_distinct_egenes 0 | `docs/eqtl_smoke_test.md` |
+| December live panel disposition | processed 44; manual 3; failed 0; assert 44+3+0=47 | `docs/eqtl_run_summary.md`; `docs/eqtl_run_audit.md` |
+| Pair outcomes | returned 610; no data 6; error 0 | `docs/eqtl_run_audit.md` |
+| Three FDR counts (“12/11/29”) | n_significant_variants 12; n_host_genes 11; n_distinct_egenes 29 | `docs/eqtl_run_audit.md` |
+| Y1 assertion | PASS; unaccounted [] | `docs/eqtl_run_audit.md` |
 | Client on this branch | `EqtlTabixClient` in `src/rogen_aging/eqtl/client.py` | `docs/december_report_facts.md` |
 
 ---
@@ -139,10 +150,12 @@ API is no longer available; no variant queries; association tables not written
 | AMS tool | not found / not run | `docs/local_edits_report.md` |
 | samtools | not installed | `docs/local_edits_report.md` |
 | Prior branch locations | UKB protocols, EqtlTabixClient, allele-direction worklist, mtDNA request, pool script | `docs/where_is_what.md` |
-| `uv run pytest -q` (facts run) | 261 passed, 5 skipped, 3 warnings | `docs/december_report_facts.md` |
-| Collect-only | 266 tests | `docs/december_report_facts.md` |
-| Skip reasons | samtools×2; pod5 unscanned fixture×1; Zhou manifest missing×1; snps_validated.csv missing×1 | `docs/december_report_facts.md` |
-| Facts run timestamp (Asia/Jerusalem) | 2026-12-17 00:08:53 IST | `docs/december_report_facts.md` |
+| U10 pytest | 272 passed, 5 skipped | `docs/december_report_facts.md` |
+| V8 pytest | 277 passed, 5 skipped | `docs/december_report_facts.md` |
+| X8 pytest | 283 passed, 4 skipped | `docs/december_report_facts.md` |
+| Y9 pytest | 291 passed, 4 skipped, 3 warnings | `docs/december_report_facts.md` |
+| Historical skip reasons | samtools×2; pod5 unscanned fixture×1; Zhou manifest missing×1; snps_validated.csv missing×1 | `docs/december_report_facts.md` |
+| Y4 | samtools skips left; new pysam synthetic BAM tests added | `docs/skipped_tests.md` |
 
 ---
 
