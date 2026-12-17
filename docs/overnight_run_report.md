@@ -24,6 +24,12 @@ Base HEAD at start: `a90cae9`
 | T9 | DONE | `docs/december_report_facts.md` (rewritten) | none for facts authorship | `uv run pytest -q` at 2026-12-17 00:08:53 IST: 261 passed, 5 skipped, 3 warnings; collect-only 266. |
 | T3 | DONE | `docs/where_is_what.md` | none | `git branch -a`; `git worktree list` (3 worktrees); `git stash list` (empty); path history search. UKB protocols on `origin/docs/ukb-rap-protocols` @ `9833998`; EqtlTabixClient on `origin/feature/eqtl-tabix-client` @ `7f4bff0`; allele-direction worklist on `origin/feature/allele-direction-worklist` @ `5c00471`/`f329275`; mtDNA request on `origin/feature/mtdna-validation-samples` @ `7d9d77d`; `pool_wf_mods_bedmethyl.py` on `origin/chore/sept-followup-to-main` @ `82623fd`; template CSV / `benchmark_llm_extraction.py` / `pool_bedmethyl_haplotypes.py` / `docs/allele_direction_status.md` / `docs/mtdna_validation_samples_REQUEST.md` not found. |
 
+## U1–U10 follow-up
+
+| Task | Status | Produced | Blockers | Commands / real numbers |
+|------|--------|----------|----------|-------------------------|
+| U1 | DONE | this report row | none | `git fetch origin` ok. `gh auth status`: logged in as mitya-toren. `gh run list --branch overnight/2026-12-17`: **0 runs** (API total_count=0). Cause: `.github/workflows/ci.yml` triggers only `push` to `[main, master]` and `pull_request`; branch push alone does not start CI. Per R1 no PR opened. Latest unrelated main CI: run 49888378474 success https://github.com/IBAR-ROGEN/Aging/actions/runs/49888378474. No job failures from this branch to fix. pysam: not exercised on CI for this branch. |
+
 ## Questions for me
 
 (none yet)
