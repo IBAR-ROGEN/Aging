@@ -176,7 +176,7 @@ Resolved for V1–V8 (contig-order default; U8 mtDNA schema; keep duplicate clie
 | `uv run pytest -q -rs` | **283 passed, 4 skipped, 3 warnings** |
 | Skips | samtools×2; pod5-unscanned fixture; `snps_validated.csv` missing (Zhou skip no longer active while `data/dryrun` symlink present) |
 
-`git rev-list --count origin/main..HEAD` after X8 finalize commit `bd6c23d`: **39**.
+`git rev-list --count origin/main..HEAD` after X8 push tip `7fe4a44`: **41**.
 
 ### Morning commands
 
