@@ -34,16 +34,22 @@ Base HEAD at start: `a90cae9`
 | U4 | DONE | report row only (no code change) | none | `uv run python scripts/repro_metadata_error.py` exit **2**: documented silent `pod5 metadata not scanned` failure **not reproduced**. Underlying `AttributeError: Reader has no attribute run_infos` still present on pod5 0.3.49; current `_scan_pod5` uses `run_info_table` and raises IntakeError on leak. Fix commit via `git log -S run_info_table -- src/rogen_aging/intake/leakcheck.py`: `7da4490` (2026-11-24 Asia/Jerusalem +0200). No secure-intake acceptance change. |
 | U5 | DONE | `docs/test_command_consistency.md`; report pysam/skips; fix `docs/pr12_description_draft.md` skip-baseline wording | none | (a) `pytest -q -rs` HEAD: **261 passed, 5 skipped**. Same 5 skips at `a90cae9` (**247 passed, 5 skipped**): samtools×2; pod5-unscanned fixture; Zhou manifest missing; snps_validated.csv missing. **0 new skips** vs a90cae9 (task’s “baseline of 3” not observed at a90cae9). (b) pysam: pyproject main `>=0.24.1`, optional seq `>=0.22`; lock **0.24.1**. CI: `ubuntu-latest`, `uv sync --frozen --extra dev`, requires-python>=3.12. Lock wheels include `cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64` (CI-relevant) plus macos/aarch64/musl and cp313–315. (c) consistency doc written; fixed branch-created pr12 draft only. |
 | U6 | DONE | `docs/pipeline_smoke_local.md` | none | write_pipeline_fixtures exit 0; july `--demo` exit 0 (8 variants); integrative regen exit 0; all 3 result parquets present. No generated data committed. |
-| U7 | DONE | `docs/pool_bedmethyl_dryrun_compare.md` (updated) | byte compare blocked: re-impl requires fai-ordered inputs; dry-run hap files are lex-ordered | Disk ~17GiB free (≥3×748MiB). Ran `pool_bedmethyl_haplotypes.py` on 1/2/ungrouped READ-ONLY; exit 1 `not sorted` at chr19→chr2. Temp under `/tmp` deleted. No SHA/row diff. Prior QC: chromosome_order_matches_fai=true; coverage_mismatch_count=0. |
+| U7 | PARTIAL | `docs/pool_bedmethyl_dryrun_compare.md` (updated); `docs/overnight_stops/U7_STOP.md` | byte compare blocked: re-impl requires fai-ordered inputs; dry-run hap files are lex-ordered | Disk ~17GiB free (≥3×748MiB). Ran `pool_bedmethyl_haplotypes.py` on 1/2/ungrouped READ-ONLY; exit 1 exact error `RuntimeError: not sorted in …/SAMPLE.wf_mods.ungrouped.bedmethyl.gz: (1, 10384, 'h') after (18, 58607114, 'm')` at chr19→chr2. Temp under `/tmp` deleted. No SHA/row diff. Prior QC: chromosome_order_matches_fai=true; coverage_mismatch_count=0. Status corrected from DONE→PARTIAL (V1). |
 | U8 | DONE | `src/rogen_aging/mtdna/`, CLI `validate_mtdna_samples`, `tests/test_mtdna_validation_samples.py`, REQUEST "How I will check" | none | Gate rejects missing cols/empty/dup ids/bad access/controlled/<10 public. Concordance `load_samples`→`require_for_concordance`. `uv run pytest -q tests/test_mtdna_validation_samples.py` → **11 passed**. No real `data/external/mtdna_validation_samples.csv` created. |
 | U9 | DONE | `docs/december_technical_report_DRAFT.md` | none | Draft from `docs/december_report_facts.md` only; DRAFT banner; seven sections; numbers with sources; Not done updated (samples CSV still absent; validator exists). |
 | U10 | DONE | finalized this report; push of `overnight/2026-12-17` | none | ruff: all passed; mypy: 76 files ok; compliance: no blocking violations; `uv run pytest -q -rs`: **272 passed, 5 skipped, 3 warnings** (31.01s). Hygiene vs `origin/main`: 25 commits ahead at tip; 39 files in diff at U10 check; no data/outputs/analysis paths; no file >1MB in diff. |
 
-## Questions for me
+## Questions for me (resolved by user for V1–V8)
 
-- Confirm whether haplotype bedMethyl inputs should be re-sorted to `.fai` order before `pool_bedmethyl_haplotypes.py`, or whether SAMPLE merges should keep using the lexicographic recovered script (`pool_wf_mods_bedmethyl.py`).
-- Confirm the mtDNA samples CSV schema (`expected_haplogroup` / `access` U8 columns) vs the older extract-script column names historically listed in `docs/mtdna/README.md`.
+- Contig order: lexicographic stays default for SAMPLE / recovered script; inputs are **not** re-sorted. `.fai` order is opt-in via `--contig-order fai` and must fail loudly if unsorted.
+- mtDNA schema: U8 columns stay (`sample_id`, `expected_haplogroup`, `haplogroup_source`, `alignment_accession`, `access`). Older names map on the extract side, not the validator.
+- Do not choose which eQTL client or pool script to keep (R13).
 
+## V1–V8 follow-up
+
+| Task | Status | Produced | Blockers | Commands / real numbers |
+|------|--------|----------|----------|-------------------------|
+| V1 | DONE | `docs/overnight_stops/U7_STOP.md`; U7 status honesty in this report + `docs/pool_bedmethyl_dryrun_compare.md` | none | U7 corrected DONE→PARTIAL; STOP file quotes exact fai-order merge error. |
 
 ## Finish (F1–F5)
 
@@ -90,7 +96,7 @@ uv run validate_mtdna_samples --help
 
 ### Questions for me
 
-See top-level **Questions for me** (contig-order contract; mtDNA CSV schema).
+See top-level **Questions for me** (resolved for V1–V8).
 
 
 ### F4 Push
@@ -117,8 +123,8 @@ See top-level **Questions for me** (contig-order contract; mtDNA CSV schema).
 
 - Branch: `overnight/2026-12-17`
 - Commits ahead of `origin/main`: run `git rev-list --count origin/main..HEAD` on the tip after push
-- Per-task status (U1–U10): U1 DONE; U2 DONE; U3 DONE; U4 DONE; U5 DONE; U6 DONE; U7 DONE (byte compare blocked by contig-order contract); U8 DONE; U9 DONE; U10 DONE
+- Per-task status (U1–U10): U1 DONE; U2 DONE; U3 DONE; U4 DONE; U5 DONE; U6 DONE; U7 **PARTIAL** (byte compare blocked; see `docs/overnight_stops/U7_STOP.md`); U8 DONE; U9 DONE; U10 DONE
 - Tests (U10): **272 passed, 5 skipped, 3 warnings**; collect-only **277**
 - No PR opened/merged/edited (per brief R1)
-- STOP files this session: none under `docs/overnight_stops/` for U1–U10 (U7 blocked byte compare without a STOP file; documented in `docs/pool_bedmethyl_dryrun_compare.md`)
+- STOP files: `docs/overnight_stops/U7_STOP.md` (V1 honesty); earlier T4/T6 STOP files remain
 

@@ -1,5 +1,7 @@
 # Dry-run SAMPLE vs overnight bedMethyl merge scripts
 
+**U7 status:** **PARTIAL** (not DONE) — see `docs/overnight_stops/U7_STOP.md`.
+
 **Read-only sample:** `/Users/mityatoren/code/rogen_aging/data/dryrun/ont_vs_bisulfite/SAMPLE.wf_mods.merged.bedmethyl.gz`  
 **Size (stat):** 747861972 bytes  
 **Prior QC (read-only):** `/Users/mityatoren/code/rogen_aging/outputs/merge_qc.json`  
@@ -55,8 +57,10 @@ No thresholds were changed. Inputs were not re-sorted or filtered.
 | Row-by-row n_rows / n_differing / first 10 diffs | not computed |
 | Chromosome-order check (prior QC) | matches `.fai` (`true`) |
 | Coverage-totals mismatch count (prior QC) | `0` |
+| U7 acceptance (SHA + row compare) | **PARTIAL** — STOP file records exact error |
 
 ## Related
 
 - Design split: `docs/pool_bedmethyl_comparison.md` (lex recovered script vs `.fai` re-impl).
+- STOP: `docs/overnight_stops/U7_STOP.md` (exact `RuntimeError: not sorted … (1, 10384, 'h') after (18, 58607114, 'm')`).
 - Synthetic unit tests still pass for both scripts on tiny fixtures.
