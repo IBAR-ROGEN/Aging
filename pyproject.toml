@@ -70,6 +70,7 @@ rogen-ukb-integrate = "rogen_aging.cli.ukb_integrate:entry"
 rogen-vcf-synthetic = "rogen_aging.cli.vcf_synthetic:entry"
 rogen-intake = "rogen_aging.cli.intake:main"
 rogen-release-check = "rogen_aging.cli.release_check:main"
+validate_mtdna_samples = "rogen_aging.cli.validate_mtdna_samples:entry"
 
 [tool.setuptools.packages.find]
 where = ["src"]

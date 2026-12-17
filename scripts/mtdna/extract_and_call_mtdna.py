@@ -35,11 +35,15 @@ DEFAULT_SAMPLES = REPO_ROOT / "data" / "external" / "mtdna_validation_samples.cs
 DEFAULT_CONFIG = REPO_ROOT / "config" / "mtdna_calling.yaml"
 DEFAULT_OUT_DIR = REPO_ROOT / "analysis" / "mtdna"
 REQUIRED_TOOLS = ("samtools", "gatk", "haplogrep3")
+# Operational columns used after the concordance gate. The on-disk request
+# schema is validated by ``rogen_aging.mtdna.validation_samples`` (U8 columns);
+# this loader maps those fields into the calling loop.
 SAMPLE_COLUMNS = (
     "sample_id",
-    "path_or_url",
-    "published_haplogroup",
-    "source_citation",
+    "expected_haplogroup",
+    "haplogroup_source",
+    "alignment_accession",
+    "access",
 )
 NUMT_ABSENT_NOTE = "NUMT filtering not applied"
 BAM_SQ_RE = re.compile(r"^@SQ\tSN:([^\t]+)")
@@ -150,17 +154,17 @@ def load_config(path: Path) -> dict[str, Any]:
 
 
 def load_samples(path: Path) -> pl.DataFrame:
-    assert path.is_file(), f"STOP: missing samples CSV: {path}"
-    frame = pl.read_csv(path, infer_schema_length=0)
-    missing = [col for col in SAMPLE_COLUMNS if col not in frame.columns]
-    assert not missing, f"STOP: samples CSV missing columns: {missing}"
-    assert frame.height > 0, f"STOP: samples CSV has no rows: {path}"
-    for col in SAMPLE_COLUMNS:
-        empty = frame.filter(pl.col(col).cast(pl.Utf8).str.strip_chars() == "")
-        assert empty.height == 0, f"STOP: empty values in column {col}"
-    ids = frame["sample_id"].to_list()
-    assert len(ids) == len(set(ids)), "STOP: duplicate sample_id in samples CSV"
-    return frame.select(list(SAMPLE_COLUMNS))
+    """Load samples after the shared concordance gate (public rows only)."""
+    from rogen_aging.mtdna.validation_samples import (
+        ValidationSamplesError,
+        require_for_concordance,
+    )
+
+    try:
+        return require_for_concordance(path)
+    except ValidationSamplesError as exc:
+        _stop(f"STOP: concordance samples gate failed: {exc}")
+        raise AssertionError("unreachable") from exc  # pragma: no cover
 
 
 def major_clade(haplogroup: str) -> str:
@@ -528,7 +532,10 @@ def main(
     samples: Path = typer.Option(
         DEFAULT_SAMPLES,
         "--samples",
-        help="CSV: sample_id, path_or_url, published_haplogroup, source_citation",
+        help=(
+            "CSV: sample_id, expected_haplogroup, haplogroup_source, "
+            "alignment_accession, access (≥10 public rows)"
+        ),
     ),
     reference: Path = typer.Option(
         ...,
@@ -589,13 +596,13 @@ def main(
 
     for row in sample_table.iter_rows(named=True):
         sample_id = str(row["sample_id"]).strip()
-        published = str(row["published_haplogroup"]).strip()
-        citation = str(row["source_citation"]).strip()
+        published = str(row["expected_haplogroup"]).strip()
+        citation = str(row["haplogroup_source"]).strip()
         sample_dir = out_dir / sample_id
         sample_dir.mkdir(parents=True, exist_ok=True)
         typer.echo(f"== {sample_id} ==")
 
-        alignment = resolve_alignment(str(row["path_or_url"]), sample_id, cache_dir)
+        alignment = resolve_alignment(str(row["alignment_accession"]), sample_id, cache_dir)
         header_contigs = bam_contig_names(tools["samtools"], alignment)
         assert contig in header_contigs, (
             f"STOP: alignment for {sample_id} has no contig {contig!r}. "

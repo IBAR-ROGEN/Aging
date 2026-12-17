@@ -23,14 +23,35 @@ Public sample count available for concordance: **0** (< 10). Concordance not run
 
 ## What must be supplied
 
-Provide `data/external/mtdna_validation_samples.csv` with **at least 10 public rows** and columns required by `scripts/mtdna/extract_and_call_mtdna.py`:
+Provide `data/external/mtdna_validation_samples.csv` with **at least 10 public rows** and columns:
 
-`sample_id,path_or_url,published_haplogroup,source_citation`
+`sample_id,expected_haplogroup,haplogroup_source,alignment_accession,access`
 
-(Values must come from public sources; do not invent.)
+(Values must come from public sources; do not invent. Do not create a placeholder file with synthetic accessions in the repo.)
 
 ### Hard constraints
 
-- Public samples only.
+- Public samples only (`access=public`); `controlled` rows are rejected.
 - Do not retune `min_depth` / `min_vaf`.
 - Reference contig `chrM` length **16569**.
+
+## How I will check your file
+
+Automated gate (package + CLI; no real samples file in this overnight branch):
+
+1. `uv run validate_mtdna_samples --samples data/external/mtdna_validation_samples.csv`
+   (or `uv run python -m rogen_aging.cli.validate_mtdna_samples`).
+2. Validator module: `rogen_aging.mtdna.validation_samples.validate_mtdna_validation_samples`.
+3. Checks that must pass:
+   - file exists at the path above
+   - required columns present (exact names listed above)
+   - no empty cells in those columns
+   - unique `sample_id`
+   - `access` is only `public` or `controlled`
+   - **zero** `access=controlled` rows
+   - at least **10** `access=public` rows
+4. Concordance (`scripts/mtdna/extract_and_call_mtdna.py` via `load_samples` →
+   `require_for_concordance`) **refuses** when the file is absent or fails the
+   rules above (including `<10` public rows).
+5. Unit coverage: `tests/test_mtdna_validation_samples.py` (synthetic fixtures only;
+   identifiers like `SYNTH_ACC_01` are not real accessions).
