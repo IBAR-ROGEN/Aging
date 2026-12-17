@@ -37,7 +37,7 @@ Base HEAD at start: `a90cae9`
 | U7 | DONE | `docs/pool_bedmethyl_dryrun_compare.md` (updated) | byte compare blocked: re-impl requires fai-ordered inputs; dry-run hap files are lex-ordered | Disk ~17GiB free (≥3×748MiB). Ran `pool_bedmethyl_haplotypes.py` on 1/2/ungrouped READ-ONLY; exit 1 `not sorted` at chr19→chr2. Temp under `/tmp` deleted. No SHA/row diff. Prior QC: chromosome_order_matches_fai=true; coverage_mismatch_count=0. |
 | U8 | DONE | `src/rogen_aging/mtdna/`, CLI `validate_mtdna_samples`, `tests/test_mtdna_validation_samples.py`, REQUEST "How I will check" | none | Gate rejects missing cols/empty/dup ids/bad access/controlled/<10 public. Concordance `load_samples`→`require_for_concordance`. `uv run pytest -q tests/test_mtdna_validation_samples.py` → **11 passed**. No real `data/external/mtdna_validation_samples.csv` created. |
 | U9 | DONE | `docs/december_technical_report_DRAFT.md` | none | Draft from `docs/december_report_facts.md` only; DRAFT banner; seven sections; numbers with sources; Not done updated (samples CSV still absent; validator exists). |
-| U10 | DONE | finalized this report; push of `overnight/2026-12-17` | none | ruff: all passed; mypy: 76 files ok; compliance: no blocking violations; `uv run pytest -q -rs`: **272 passed, 5 skipped, 3 warnings** (31.01s). Hygiene vs `origin/main`: 24 commits ahead; 39 files in diff; no data/outputs/analysis paths; no file >1MB in diff. |
+| U10 | DONE | finalized this report; push of `overnight/2026-12-17` | none | ruff: all passed; mypy: 76 files ok; compliance: no blocking violations; `uv run pytest -q -rs`: **272 passed, 5 skipped, 3 warnings** (31.01s). Hygiene vs `origin/main`: 25 commits ahead at tip; 39 files in diff at U10 check; no data/outputs/analysis paths; no file >1MB in diff. |
 
 ## Questions for me
 
@@ -63,16 +63,14 @@ Commands from `.github/workflows/ci.yml` that were run locally:
 | U10 `uv run mypy src/rogen_aging` | Success: no issues found in 76 source files |
 | U10 `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
 
-Not run locally this session: `scripts/dev/write_pipeline_fixtures.py` upload/download artifact flow; `run_july_annotation_pipeline.py --demo` + integrative parquet regeneration (pipeline-smoke job).
-
-### F3 Diff hygiene vs `origin/main`
+U6 locally ran fixture write + july `--demo` + integrative regen (no Actions upload/download). See `docs/pipeline_smoke_local.md`.
 
 ### F3 Diff hygiene vs `origin/main` (recorded)
 
-- `git log --oneline origin/main..HEAD`: **24** commits (U10 recount at pre-finalize HEAD; was 16 at U2)
-- `git diff --stat origin/main..HEAD`: 28 files changed, 2906 insertions(+), 111 deletions(-)
+- `git log --oneline origin/main..HEAD`: **25** commits at tip `3c5791d` (U10 post-push recount)
+- `git diff --stat origin/main..HEAD` (U10): 39 files changed, 3992 insertions(+), 129 deletions(-)
 - No paths under `data/`, `outputs/`, or `analysis/` in the diff name list
-- No file in the diff over 1 MB (largest committed text aside from `uv.lock` 622647 bytes)
+- No file in the diff over 1 MB
 - No obvious secret-like strings matched by search on the diff
 
 
@@ -97,14 +95,28 @@ See top-level **Questions for me** (contig-order contract; mtDNA CSV schema).
 
 ### F4 Push
 
-`git push -u origin overnight/2026-12-17` succeeded after U1–U10 (Asia/Jerusalem). Tip `fb3f8c6` on `origin/overnight/2026-12-17`. No force-push. Did not push main or open/edit a PR. No `OVERNIGHT_BLOCKED.txt` written.
+`git push -u origin overnight/2026-12-17` succeeded after U1–U10 (Asia/Jerusalem). Tip `3c5791d` on `origin/overnight/2026-12-17`. No force-push. Did not push main or open/edit a PR. No `OVERNIGHT_BLOCKED.txt` written.
+
+### U1–U10 session commits (after prior tip `f8063c5`)
+
+1. `1f4aaad` Record U1: no Actions runs for overnight branch.
+2. `c6bd1fa` Document branch divergence and correct main commit count.
+3. `50ea58b` Add eQTL and bedMethyl pool comparison reports.
+4. `829cfa2` Record U4: POD5 metadata silent-scan failure already fixed.
+5. `eca88f9` Document skipped tests, pysam wheels, and pytest path consistency.
+6. `edc9ace` Record local pipeline-smoke fixture and integrative runs.
+7. `d957bec` Update dry-run bedMethyl compare after failed fai-order merge.
+8. `d12e23b` Add mtDNA validation-samples schema gate and CLI.
+9. `b9cd511` Add December technical report draft from facts sheet.
+10. `fb3f8c6` Finalize overnight U1–U10 run report after CI-equivalent checks.
+11. `3c5791d` Record successful U1–U10 overnight branch push.
 
 ### F5 Summary
 
 - Branch: `overnight/2026-12-17`
-- Commits on branch since worktree base `a90cae9` / ahead of `origin/main`: **24** (`git log --oneline origin/main..HEAD | wc -l`)
-- U1–U10 session commits (after prior overnight tip `f8063c5`): see table below after push
+- Commits ahead of `origin/main`: **25** at `3c5791d`
 - Per-task status (U1–U10): U1 DONE; U2 DONE; U3 DONE; U4 DONE; U5 DONE; U6 DONE; U7 DONE (byte compare blocked by contig-order contract); U8 DONE; U9 DONE; U10 DONE
-- Tests (U10): **272 passed, 5 skipped, 3 warnings**; collect-only refreshed in U10 finalize
+- Tests (U10): **272 passed, 5 skipped, 3 warnings**; collect-only **277**
 - No PR opened/merged/edited (per brief R1)
+- STOP files this session: none under `docs/overnight_stops/` for U1–U10 (U7 blocked byte compare without a STOP file; documented in `docs/pool_bedmethyl_dryrun_compare.md`)
 
