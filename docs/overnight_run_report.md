@@ -29,6 +29,7 @@ Base HEAD at start: `a90cae9`
 | Task | Status | Produced | Blockers | Commands / real numbers |
 |------|--------|----------|----------|-------------------------|
 | U1 | DONE | this report row | none | `git fetch origin` ok. `gh auth status`: logged in as mitya-toren. `gh run list --branch overnight/2026-12-17`: **0 runs** (API total_count=0). Cause: `.github/workflows/ci.yml` triggers only `push` to `[main, master]` and `pull_request`; branch push alone does not start CI. Per R1 no PR opened. Latest unrelated main CI: run 49888378474 success https://github.com/IBAR-ROGEN/Aging/actions/runs/49888378474. No job failures from this branch to fix. pysam: not exercised on CI for this branch. |
+| U2 | DONE | `docs/branch_divergence.md` | none | `git rev-list --left-right --count`: main 1/16; eqtl-tabix 2/16; allele-dir 3/16; mtdna 2/16; ukb-rap 2/16; sept-followup 1/28. `git log --oneline origin/main..HEAD | wc -l` = **16** (corrects earlier F3/F5 12/15). Conflicts via merge-tree: eqtl-tabix 5 files; ukb-rap `.gitignore`; sept-followup `pool_wf_mods_bedmethyl.py`; others clean. Throwaway worktree deleted. |
 
 ## Questions for me
 
@@ -54,7 +55,7 @@ Not run locally this session: `scripts/dev/write_pipeline_fixtures.py` upload/do
 
 ### F3 Diff hygiene vs `origin/main` (recorded)
 
-- `git log --oneline origin/main..HEAD`: **12** commits
+- `git log --oneline origin/main..HEAD`: **16** commits (U2 recount at `1f4aaad`; was mis-stated as 12 earlier)
 - `git diff --stat origin/main..HEAD`: 28 files changed, 2906 insertions(+), 111 deletions(-)
 - No paths under `data/`, `outputs/`, or `analysis/` in the diff name list
 - No file in the diff over 1 MB (largest committed text aside from `uv.lock` 622647 bytes)
@@ -85,7 +86,7 @@ uv run mypy src/rogen_aging
 ### F5 Summary
 
 - Branch: `overnight/2026-12-17`
-- Commits on branch since worktree base `a90cae9`: **14** (and **15** commits ahead of `origin/main`, including base inventory commit `a90cae9`)
+- Commits on branch since worktree base `a90cae9`: **15** before U1 doc commit; at U2 recount `origin/main..HEAD` = **16** (includes `a90cae9` and U1). Corrected from earlier 12/14/15 figures.
 - Per-task status: T1 DONE; T2 DONE; T3 DONE; T4 STOPPED; T5 DONE; T6 PARTIAL; T7 STOPPED; T8 DONE; T9 DONE
 - Tests (T9 fresh): **261 passed, 5 skipped, 3 warnings**; collect-only **266**; CI matrix subset: **121 passed, 1 skipped**
 - No PR opened/merged/edited (per brief)
