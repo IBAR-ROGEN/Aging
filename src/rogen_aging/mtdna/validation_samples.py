@@ -38,17 +38,11 @@ class ValidationSamplesError(ValueError):
     """Samples CSV failed the concordance validation gate."""
 
 
-def validate_mtdna_validation_samples(path: Path) -> pl.DataFrame:
-    """Load and validate the samples CSV; return public rows only.
+def validate_mtdna_validation_frame(frame: pl.DataFrame) -> pl.DataFrame:
+    """Validate an in-memory samples table; return public rows only.
 
-    Raises:
-        ValidationSamplesError: on any schema or content rule failure.
-        FileNotFoundError: when ``path`` is missing.
+    Expects U8 column names. Does not rename legacy headers (that is extract-side).
     """
-    if not path.is_file():
-        raise FileNotFoundError(f"mtdna validation samples CSV not found: {path}")
-
-    frame = pl.read_csv(path, infer_schema_length=0)
     missing = [col for col in REQUIRED_COLUMNS if col not in frame.columns]
     if missing:
         raise ValidationSamplesError(f"missing columns: {missing}")
@@ -86,6 +80,19 @@ def validate_mtdna_validation_samples(path: Path) -> pl.DataFrame:
         )
 
     return public
+
+
+def validate_mtdna_validation_samples(path: Path) -> pl.DataFrame:
+    """Load and validate the samples CSV; return public rows only.
+
+    Raises:
+        ValidationSamplesError: on any schema or content rule failure.
+        FileNotFoundError: when ``path`` is missing.
+    """
+    if not path.is_file():
+        raise FileNotFoundError(f"mtdna validation samples CSV not found: {path}")
+
+    return validate_mtdna_validation_frame(pl.read_csv(path, infer_schema_length=0))
 
 
 def require_for_concordance(path: Path) -> pl.DataFrame:

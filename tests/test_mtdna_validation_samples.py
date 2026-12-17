@@ -109,7 +109,7 @@ def test_concordance_refuses_when_fewer_than_ten_public(tmp_path: Path) -> None:
         require_for_concordance(path)
 
 
-def test_extract_load_samples_refuses_absent(tmp_path: Path) -> None:
+def _load_extract_mod():
     import importlib.util
     import sys
 
@@ -119,12 +119,50 @@ def test_extract_load_samples_refuses_absent(tmp_path: Path) -> None:
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
+    return mod
 
+
+def test_extract_load_samples_refuses_absent(tmp_path: Path) -> None:
+    mod = _load_extract_mod()
     missing = tmp_path / "absent.csv"
     with pytest.raises(Exception) as excinfo:
         mod.load_samples(missing)
     # typer.Exit subclasses click.exceptions.Exit (not always SystemExit).
     assert getattr(excinfo.value, "exit_code", getattr(excinfo.value, "code", None)) == 1
+
+
+def test_extract_maps_legacy_columns_then_validates(tmp_path: Path) -> None:
+    """Older README headers map on extract side; validator still sees U8 names."""
+    import polars as pl
+
+    mod = _load_extract_mod()
+    legacy_cols = [
+        "sample_id",
+        "path_or_url",
+        "published_haplogroup",
+        "source_citation",
+        "access",
+    ]
+    rows = []
+    for i in range(1, 11):
+        rows.append(
+            {
+                "sample_id": f"SYNTH_PUBLIC_{i:02d}",
+                "path_or_url": f"SYNTH_ACC_{i:02d}",
+                "published_haplogroup": f"H{i}",
+                "source_citation": "synthetic_fixture",
+                "access": "public",
+            }
+        )
+    path = _write_csv(tmp_path / "legacy.csv", rows, columns=legacy_cols)
+    mapped = mod.map_legacy_sample_columns(pl.read_csv(path, infer_schema_length=0))
+    assert "alignment_accession" in mapped.columns
+    assert "expected_haplogroup" in mapped.columns
+    assert "haplogroup_source" in mapped.columns
+    assert "path_or_url" not in mapped.columns
+    frame = mod.load_samples(path)
+    assert frame.height == 10
+    assert list(frame.columns) == list(REQUIRED_COLUMNS)
 
 
 def test_cli_validate_mtdna_samples_ok(tmp_path: Path) -> None:

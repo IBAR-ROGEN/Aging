@@ -13,20 +13,27 @@ outputs.
 
 | Path | Role |
 |------|------|
-| `data/external/mtdna_validation_samples.csv` | You create this. Columns: `sample_id`, `path_or_url`, `published_haplogroup`, `source_citation`. Public samples only. |
+| `data/external/mtdna_validation_samples.csv` | You create this. Columns (U8): `sample_id`, `expected_haplogroup`, `haplogroup_source`, `alignment_accession`, `access`. Public samples only (`access=public`). |
 | GRCh38 FASTA (`--reference`) | Same reference used for the alignments. Must be `samtools faidx`-indexed and contain contig `chrM`. |
 | `config/mtdna_calling.yaml` | Fixed `min_depth` / `min_vaf`, contig name, HaploGrep tree, optional NUMT mask path. |
 
 ### Samples CSV
 
+Canonical columns (same list as `docs/mtdna_validation_samples_REQUEST.md` and
+`docs/mtdna_column_mapping.md`):
+
 ```text
-sample_id,path_or_url,published_haplogroup,source_citation
-HG002,/path/to/HG002.bam,H1a,citation or DOI
+sample_id,expected_haplogroup,haplogroup_source,alignment_accession,access
+HG002,H1a,citation or DOI,/path/to/HG002.bam,public
 ```
 
-`path_or_url` is a local BAM/CRAM (preferred) or an `http(s)` URL downloaded
-into the output `_downloads/` cache. Alignments must be GRCh38 with contig
-`chrM` (asserted against the reference `.fai`).
+`alignment_accession` is a local BAM/CRAM (preferred) or an `http(s)` URL
+downloaded into the output `_downloads/` cache. Alignments must be GRCh38 with
+contig `chrM` (asserted against the reference `.fai`).
+
+Older headers (`path_or_url`, `published_haplogroup`, `source_citation`) are
+renamed to U8 names on the **extract** side only; the validator does not accept
+aliases. See `docs/mtdna_column_mapping.md`.
 
 ### Thresholds (do not tune for concordance)
 

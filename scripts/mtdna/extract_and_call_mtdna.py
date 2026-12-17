@@ -45,6 +45,13 @@ SAMPLE_COLUMNS = (
     "alignment_accession",
     "access",
 )
+# Older README / extract headers → U8 names. Applied only on the extract side;
+# the validator still requires the U8 column list.
+LEGACY_SAMPLE_COLUMN_MAP = {
+    "path_or_url": "alignment_accession",
+    "published_haplogroup": "expected_haplogroup",
+    "source_citation": "haplogroup_source",
+}
 NUMT_ABSENT_NOTE = "NUMT filtering not applied"
 BAM_SQ_RE = re.compile(r"^@SQ\tSN:([^\t]+)")
 
@@ -52,6 +59,21 @@ BAM_SQ_RE = re.compile(r"^@SQ\tSN:([^\t]+)")
 def _stop(message: str) -> None:
     typer.echo(message, err=True)
     raise typer.Exit(code=1)
+
+
+def map_legacy_sample_columns(frame: pl.DataFrame) -> pl.DataFrame:
+    """Rename older sample-CSV headers to the U8 schema on the extract side.
+
+    Renames only when the legacy name is present and the U8 target is absent.
+    Does not invent ``access``. Validator still sees U8 names only.
+    """
+    rename: dict[str, str] = {}
+    for legacy, modern in LEGACY_SAMPLE_COLUMN_MAP.items():
+        if legacy in frame.columns and modern not in frame.columns:
+            rename[legacy] = modern
+    if not rename:
+        return frame
+    return frame.rename(rename)
 
 
 def _repo_relative(path: Path) -> str:
@@ -154,14 +176,26 @@ def load_config(path: Path) -> dict[str, Any]:
 
 
 def load_samples(path: Path) -> pl.DataFrame:
-    """Load samples after the shared concordance gate (public rows only)."""
+    """Load samples after extract-side legacy mapping + concordance gate.
+
+    Older column names are renamed to U8 on this extract side only. The
+    validator still requires the U8 schema (including ``access``).
+    """
     from rogen_aging.mtdna.validation_samples import (
         ValidationSamplesError,
-        require_for_concordance,
+        validate_mtdna_validation_frame,
     )
 
+    if not path.is_file():
+        _stop(
+            "STOP: concordance samples gate failed: "
+            f"mtdna validation samples CSV not found: {path}"
+        )
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    mapped = map_legacy_sample_columns(pl.read_csv(path, infer_schema_length=0))
     try:
-        return require_for_concordance(path)
+        return validate_mtdna_validation_frame(mapped)
     except ValidationSamplesError as exc:
         _stop(f"STOP: concordance samples gate failed: {exc}")
         raise AssertionError("unreachable") from exc  # pragma: no cover
