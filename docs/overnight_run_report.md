@@ -36,6 +36,7 @@ Base HEAD at start: `a90cae9`
 | U6 | DONE | `docs/pipeline_smoke_local.md` | none | write_pipeline_fixtures exit 0; july `--demo` exit 0 (8 variants); integrative regen exit 0; all 3 result parquets present. No generated data committed. |
 | U7 | DONE | `docs/pool_bedmethyl_dryrun_compare.md` (updated) | byte compare blocked: re-impl requires fai-ordered inputs; dry-run hap files are lex-ordered | Disk ~17GiB free (≥3×748MiB). Ran `pool_bedmethyl_haplotypes.py` on 1/2/ungrouped READ-ONLY; exit 1 `not sorted` at chr19→chr2. Temp under `/tmp` deleted. No SHA/row diff. Prior QC: chromosome_order_matches_fai=true; coverage_mismatch_count=0. |
 | U8 | DONE | `src/rogen_aging/mtdna/`, CLI `validate_mtdna_samples`, `tests/test_mtdna_validation_samples.py`, REQUEST "How I will check" | none | Gate rejects missing cols/empty/dup ids/bad access/controlled/<10 public. Concordance `load_samples`→`require_for_concordance`. `uv run pytest -q tests/test_mtdna_validation_samples.py` → **11 passed**. No real `data/external/mtdna_validation_samples.csv` created. |
+| U9 | DONE | `docs/december_technical_report_DRAFT.md` | none | Draft from `docs/december_report_facts.md` only; DRAFT banner; seven sections; numbers with sources; Not done updated (samples CSV still absent; validator exists). |
 
 ## Questions for me
 
