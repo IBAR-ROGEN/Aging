@@ -200,3 +200,47 @@ None new beyond binding prior decisions (lex contig default; U8 mtDNA schema; ke
 
 Optional later (non-blocking): add lockfile `.xls` reader (e.g. xlrd) so MitoCarta sheet/gene counts can be verified from the official `.xls` without converting the Broad file.
 
+## Session Y (Y0–Y9)
+
+### Y0 Preconditions
+
+`git fetch origin` ok.
+`git status`: clean (nothing to commit, working tree clean).
+Tip SHA at Y0: `539aa25d5a61f1987c33c266c02f2a2c797d598c` (`overnight/2026-12-17`).
+
+Earlier-task status snapshot (from this report; do not redo DONE):
+
+| Task | Status |
+|------|--------|
+| T1 | DONE |
+| T2 | DONE |
+| T3 | DONE |
+| T4 | STOPPED |
+| T5 | DONE |
+| T6 | PARTIAL |
+| T7 | STOPPED |
+| T8 | DONE |
+| T9 | DONE |
+| U1–U6 | DONE |
+| U7 | PARTIAL |
+| U8–U10 | DONE |
+| V1–V8 | DONE |
+| X0 | DONE |
+| X1 | DONE |
+| X2 | SKIPPED |
+| X3 | PARTIAL |
+| X4–X8 | DONE |
+
+| Task | Status | Produced | Blockers | Commands / real numbers |
+|------|--------|----------|----------|-------------------------|
+| Y0 | DONE | this section | none | fetch ok; clean; tip `539aa25`. |
+| Y1 | DONE | `docs/eqtl_run_audit.md` | none | Assert **PASS** 44+3+0=47; unaccounted []; 12/11/29 = n_significant_variants / n_host_genes / n_distinct_egenes; failed pairs 0 (no retry); 14 datasets each in r7. |
+| Y2 | — | — | — | — |
+| Y3 | — | — | — | — |
+| Y4 | — | — | — | — |
+| Y5 | — | — | — | — |
+| Y6 | — | — | — | — |
+| Y7 | — | — | — | — |
+| Y8 | — | — | — | — |
+| Y9 | — | — | — | — |
+
