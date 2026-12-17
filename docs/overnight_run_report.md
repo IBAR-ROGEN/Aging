@@ -37,10 +37,13 @@ Base HEAD at start: `a90cae9`
 | U7 | DONE | `docs/pool_bedmethyl_dryrun_compare.md` (updated) | byte compare blocked: re-impl requires fai-ordered inputs; dry-run hap files are lex-ordered | Disk ~17GiB free (≥3×748MiB). Ran `pool_bedmethyl_haplotypes.py` on 1/2/ungrouped READ-ONLY; exit 1 `not sorted` at chr19→chr2. Temp under `/tmp` deleted. No SHA/row diff. Prior QC: chromosome_order_matches_fai=true; coverage_mismatch_count=0. |
 | U8 | DONE | `src/rogen_aging/mtdna/`, CLI `validate_mtdna_samples`, `tests/test_mtdna_validation_samples.py`, REQUEST "How I will check" | none | Gate rejects missing cols/empty/dup ids/bad access/controlled/<10 public. Concordance `load_samples`→`require_for_concordance`. `uv run pytest -q tests/test_mtdna_validation_samples.py` → **11 passed**. No real `data/external/mtdna_validation_samples.csv` created. |
 | U9 | DONE | `docs/december_technical_report_DRAFT.md` | none | Draft from `docs/december_report_facts.md` only; DRAFT banner; seven sections; numbers with sources; Not done updated (samples CSV still absent; validator exists). |
+| U10 | DONE | finalized this report; push of `overnight/2026-12-17` | none | ruff: all passed; mypy: 76 files ok; compliance: no blocking violations; `uv run pytest -q -rs`: **272 passed, 5 skipped, 3 warnings** (31.01s). Hygiene vs `origin/main`: 24 commits ahead; 39 files in diff; no data/outputs/analysis paths; no file >1MB in diff. |
 
 ## Questions for me
 
-(none yet)
+- Confirm whether haplotype bedMethyl inputs should be re-sorted to `.fai` order before `pool_bedmethyl_haplotypes.py`, or whether SAMPLE merges should keep using the lexicographic recovered script (`pool_wf_mods_bedmethyl.py`).
+- Confirm the mtDNA samples CSV schema (`expected_haplogroup` / `access` U8 columns) vs the older extract-script column names historically listed in `docs/mtdna/README.md`.
+
 
 ## Finish (F1–F5)
 
@@ -55,6 +58,10 @@ Commands from `.github/workflows/ci.yml` that were run locally:
 | `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
 | CI matrix pytest paths (integrative+ukb+clock+core) | `121 passed, 1 skipped, 3 warnings in 17.87s` |
 | Full `uv run pytest -q` (T9) | `261 passed, 5 skipped, 3 warnings in 24.64s` |
+| U10 re-run `uv run pytest -q -rs` | `272 passed, 5 skipped, 3 warnings in 31.01s` |
+| U10 `uv run ruff check src scripts tests` | All checks passed |
+| U10 `uv run mypy src/rogen_aging` | Success: no issues found in 76 source files |
+| U10 `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
 
 Not run locally this session: `scripts/dev/write_pipeline_fixtures.py` upload/download artifact flow; `run_july_annotation_pipeline.py --demo` + integrative parquet regeneration (pipeline-smoke job).
 
@@ -62,7 +69,7 @@ Not run locally this session: `scripts/dev/write_pipeline_fixtures.py` upload/do
 
 ### F3 Diff hygiene vs `origin/main` (recorded)
 
-- `git log --oneline origin/main..HEAD`: **16** commits (U2 recount at `1f4aaad`; was mis-stated as 12 earlier)
+- `git log --oneline origin/main..HEAD`: **24** commits (U10 recount at pre-finalize HEAD; was 16 at U2)
 - `git diff --stat origin/main..HEAD`: 28 files changed, 2906 insertions(+), 111 deletions(-)
 - No paths under `data/`, `outputs/`, or `analysis/` in the diff name list
 - No file in the diff over 1 MB (largest committed text aside from `uv.lock` 622647 bytes)
@@ -80,11 +87,13 @@ uv run pytest -q -rs
 uv run ruff check src scripts tests
 uv run mypy src/rogen_aging
 ./scripts/dev/ukbb_ci_compliance_audit.sh
+uv run validate_mtdna_samples --help
 ```
 
 ### Questions for me
 
-(none)
+See top-level **Questions for me** (contig-order contract; mtDNA CSV schema).
+
 
 ### F4 Push
 
@@ -93,8 +102,9 @@ uv run mypy src/rogen_aging
 ### F5 Summary
 
 - Branch: `overnight/2026-12-17`
-- Commits on branch since worktree base `a90cae9`: **15** before U1 doc commit; at U2 recount `origin/main..HEAD` = **16** (includes `a90cae9` and U1). Corrected from earlier 12/14/15 figures.
-- Per-task status: T1 DONE; T2 DONE; T3 DONE; T4 STOPPED; T5 DONE; T6 PARTIAL; T7 STOPPED; T8 DONE; T9 DONE
-- Tests (T9 fresh): **261 passed, 5 skipped, 3 warnings**; collect-only **266**; CI matrix subset: **121 passed, 1 skipped**
-- No PR opened/merged/edited (per brief)
+- Commits on branch since worktree base `a90cae9` / ahead of `origin/main`: **24** (`git log --oneline origin/main..HEAD | wc -l`)
+- U1–U10 session commits (after prior overnight tip `f8063c5`): see table below after push
+- Per-task status (U1–U10): U1 DONE; U2 DONE; U3 DONE; U4 DONE; U5 DONE; U6 DONE; U7 DONE (byte compare blocked by contig-order contract); U8 DONE; U9 DONE; U10 DONE
+- Tests (U10): **272 passed, 5 skipped, 3 warnings**; collect-only refreshed in U10 finalize
+- No PR opened/merged/edited (per brief R1)
 
