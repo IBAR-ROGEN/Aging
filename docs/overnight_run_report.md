@@ -67,7 +67,7 @@ U6 locally ran fixture write + july `--demo` + integrative regen (no Actions upl
 
 ### F3 Diff hygiene vs `origin/main` (recorded)
 
-- `git log --oneline origin/main..HEAD`: **25** commits at tip `3c5791d` (U10 post-push recount)
+- `git log --oneline origin/main..HEAD`: recount after each push; see F5 tip SHA
 - `git diff --stat origin/main..HEAD` (U10): 39 files changed, 3992 insertions(+), 129 deletions(-)
 - No paths under `data/`, `outputs/`, or `analysis/` in the diff name list
 - No file in the diff over 1 MB
@@ -95,7 +95,7 @@ See top-level **Questions for me** (contig-order contract; mtDNA CSV schema).
 
 ### F4 Push
 
-`git push -u origin overnight/2026-12-17` succeeded after U1–U10 (Asia/Jerusalem). Tip `3c5791d` on `origin/overnight/2026-12-17`. No force-push. Did not push main or open/edit a PR. No `OVERNIGHT_BLOCKED.txt` written.
+`git push -u origin overnight/2026-12-17` succeeded after U1–U10 (Asia/Jerusalem). No force-push. Did not push main or open/edit a PR. No `OVERNIGHT_BLOCKED.txt` written. Tip SHA is the branch HEAD after the last push (see `git rev-parse overnight/2026-12-17`).
 
 ### U1–U10 session commits (after prior tip `f8063c5`)
 
@@ -110,11 +110,13 @@ See top-level **Questions for me** (contig-order contract; mtDNA CSV schema).
 9. `b9cd511` Add December technical report draft from facts sheet.
 10. `fb3f8c6` Finalize overnight U1–U10 run report after CI-equivalent checks.
 11. `3c5791d` Record successful U1–U10 overnight branch push.
+12. `4d7946f` Polish overnight report with session commit list and tip SHA.
+13. (this commit) Final tip SHA sync for F4/F5 wording.
 
 ### F5 Summary
 
 - Branch: `overnight/2026-12-17`
-- Commits ahead of `origin/main`: **25** at `3c5791d`
+- Commits ahead of `origin/main`: run `git rev-list --count origin/main..HEAD` on the tip after push
 - Per-task status (U1–U10): U1 DONE; U2 DONE; U3 DONE; U4 DONE; U5 DONE; U6 DONE; U7 DONE (byte compare blocked by contig-order contract); U8 DONE; U9 DONE; U10 DONE
 - Tests (U10): **272 passed, 5 skipped, 3 warnings**; collect-only **277**
 - No PR opened/merged/edited (per brief R1)
