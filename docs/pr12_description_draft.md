@@ -38,7 +38,7 @@
 1. **AMS Git Audit Tool** — still required from the AMS portal; not runnable from this checkout.
 2. **samtools** — install on CI/dev machines if the two BAM `@RG` rewrite intake tests should run instead of skip.
 3. **Coverage gaps** from the PR #12 clock/bisulfite additions: `scripts/clock/compare_longread_vs_bisulfite.py` and `scripts/clock/merge_haplotype_bedmethyl.py` have no dedicated tests under `tests/` (by name search).
-4. Worktree pytest skipped two additional data-dependent tests vs earlier main-checkout reports that cited 249/3; those skips name missing local dry-run/analysis paths.
+4. U5 re-measure: the same **5** skips appear at worktree base `a90cae9` and on this overnight HEAD (not a new +2 vs a “3 skipped” baseline). Two of the five name missing local dry-run/analysis paths (`Zhou` manifest; `snps_validated.csv`).
 
 ## Local edits note
 
