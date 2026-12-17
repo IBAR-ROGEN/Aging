@@ -137,3 +137,66 @@ Resolved for V1–V8 (contig-order default; U8 mtDNA schema; keep duplicate clie
 - No PR opened/merged/edited (per brief R1)
 - STOP files: `docs/overnight_stops/U7_STOP.md`; earlier T4/T6 remain
 
+## X0–X8 follow-up
+
+### X0 Preconditions — prior V1–V8 statuses (do not redo DONE)
+
+| Task | Status at X0 |
+|------|--------------|
+| V1 | DONE |
+| V2 | DONE |
+| V3 | DONE |
+| V4 | DONE |
+| V5 | DONE (manifest completed; counts 12 / 11 / 29) |
+| V6 | DONE |
+| V7 | DONE |
+| V8 | DONE (CI-equiv **277 passed / 5 skipped**) |
+
+`git fetch origin` ok. U10 baseline was **272 passed / 5 skipped**. X2 skipped because V5 DONE with completed `outputs/eqtl_run_manifest.json` + `docs/eqtl_run_summary.md`.
+
+| Task | Status | Produced | Blockers | Commands / real numbers |
+|------|--------|----------|----------|-------------------------|
+| X0 | DONE | this section | none | `git fetch origin`; V1–V8 all DONE listed above. |
+| X1 | DONE | `scripts/curation/build_allele_direction_packets.py`; `tests/test_allele_direction_packets.py`; `docs/allele_direction_packets_README.md`; gitignored `outputs/allele_direction_packets/` | none | Curation worksheet 47 rows, alleles/PMIDs empty. Index **47** rows. Status counts from file: `has_candidates=10`, `no_candidates_found=37`, `lookup_failed=0`. Strand flag on 3 (rs6435326, rs3811952, rs155979). Curation not filled. |
+| X2 | SKIPPED | — | — | V5 DONE + completed manifest (44+3+0=47; counts 12/11/29). |
+| X3 | PARTIAL | `docs/mitocarta_input.md`; `docs/overnight_stops/X3_STOP.md`; local `data/external/Human.MitoCarta3.0.xls` + `PROVENANCE.md` (not committed) | lockfile openpyxl cannot read `.xls`; xlrd not installed | URL official `.xls`; size **10179584**; SHA-256 `e6ada0ae8dcd5447a5efb6f77c69a1c10b1ffa66521540a1e81b92c61e5505f2`; official page human genes **1136**; sheet/in-file counts unread. |
+| X4 | DONE | `docs/clock_inputs_audit.md` | Zhou / probe CSV / fallback joblib / pyaging_data absent in this worktree | Primary model `sklearn.pipeline.Pipeline` → `ElasticNetCV`; 8000 features; joblib SHA-256 `8fcc1894…5c21`. pyaging fetches via Hugging Face (`pyaging/<clock>` or `lucascamillomd/pyaging-data`). |
+| X5 | DONE | `docs/longread_vs_bisulfite_reproduction.md`; gitignored summary rewrite | worktree lacked `data/dryrun` → read-only symlink to original | Re-run exit 0; `diff` vs prior summary **empty**; all n=27578816 r=0.977356; clock n=7908 r=0.978443; temps under `/tmp` deleted. |
+| X6 | DONE | `docs/ukb_protocol_gap_review.md` | none | `git show` @ `9833998` + checklist; cost-log columns marked NOT IN CHECKLIST; no invented field ids. |
+| X7 | DONE | `docs/january_plan.md` | none | Ordered items 1–6 with blocker / input / acceptance / existing files. |
+| X8 | DONE | this report finalize; push | none | ruff/mypy/compliance green after import fix; `uv run pytest -q -rs`: **283 passed, 4 skipped, 3 warnings**. Compare: U10 **272/5**; V8 **277/5**; X8 **283/4** (added 5 packet tests; Zhou manifest skip became a pass via dry-run symlink). Hygiene: `git rev-list --count origin/main..HEAD` printed below; no `data/`/`outputs/`/`analysis/` paths; no file >1MB in diff. |
+
+### X8 numbers detail
+
+| Check | Result |
+|-------|--------|
+| `uv run ruff check src scripts tests` | All checks passed |
+| `uv run mypy src/rogen_aging` | Success: 76 source files |
+| `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
+| `uv run pytest -q -rs` | **283 passed, 4 skipped, 3 warnings** |
+| Skips | samtools×2; pod5-unscanned fixture; `snps_validated.csv` missing (Zhou skip no longer active while `data/dryrun` symlink present) |
+
+`git rev-list --count origin/main..HEAD` (print after final commit / before push): see Finish block below.
+
+### Morning commands
+
+```bash
+cd /Users/mityatoren/code/rogen-overnight
+git fetch origin
+git log --oneline origin/main..overnight/2026-12-17
+git rev-list --count origin/main..HEAD
+uv sync --extra dev --extra seq
+uv run pytest -q -rs
+uv run ruff check src scripts tests
+uv run mypy src/rogen_aging
+./scripts/dev/ukbb_ci_compliance_audit.sh
+uv run python scripts/curation/build_allele_direction_packets.py   # resumes PubMed; writes gitignored outputs/
+# X2 skipped when V5 manifest present; else: uv run python scripts/eqtl/run_december_eqtl.py
+```
+
+### Questions for me
+
+None new beyond binding prior decisions (lex contig default; U8 mtDNA schema; keep duplicate eQTL/pool implementations; allele/direction only from publications).
+
+Optional later (non-blocking): add lockfile `.xls` reader (e.g. xlrd) so MitoCarta sheet/gene counts can be verified from the official `.xls` without converting the Broad file.
+
