@@ -97,7 +97,7 @@ See top-level **Questions for me** (contig-order contract; mtDNA CSV schema).
 
 ### F4 Push
 
-`git push -u origin overnight/2026-12-17` succeeded (Asia/Jerusalem session). Remote tracking set to `origin/overnight/2026-12-17`. No force-push. Did not push main or PR 12 branch.
+`git push -u origin overnight/2026-12-17` succeeded after U1–U10 (Asia/Jerusalem). Tip `fb3f8c6` on `origin/overnight/2026-12-17`. No force-push. Did not push main or open/edit a PR. No `OVERNIGHT_BLOCKED.txt` written.
 
 ### F5 Summary
 
