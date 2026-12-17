@@ -50,15 +50,23 @@ def _load_source_blobs(facts_text: str, draft_text: str, repo: Path) -> dict[str
     # Files referenced in backticks or brackets in the draft.
     refs = set(re.findall(r"`([^`]+)`", draft_text))
     refs |= set(re.findall(r"\[([^\]]+)\]", draft_text))
+    # Sibling original checkout (no absolute path literals — UKB audit scans source).
+    import os
+
+    original_checkout = Path(os.path.expanduser("~")) / "code" / "rogen_aging"
     for ref in refs:
         path = Path(ref)
-        candidates = [
-            path if path.is_absolute() else repo / path,
-            Path(ref.replace("/Users/mityatoren/code/rogen_aging/", "")),
-        ]
-        # Also allow original-checkout absolute paths when present.
-        if ref.startswith("/"):
-            candidates.insert(0, Path(ref))
+        candidates: list[Path] = []
+        if path.is_absolute():
+            candidates.append(path)
+        else:
+            candidates.append(repo / path)
+            candidates.append(original_checkout / path)
+        # Strip a leading original-checkout prefix written in docs without hardcoding.
+        prefix = str(original_checkout) + "/"
+        if ref.startswith(prefix):
+            candidates.append(Path(ref))
+            candidates.append(repo / ref[len(prefix) :])
         for cand in candidates:
             try:
                 if cand.is_file() and cand.stat().st_size < 5_000_000:

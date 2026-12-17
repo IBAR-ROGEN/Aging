@@ -49,7 +49,14 @@ Base HEAD at start: `a90cae9`
 
 | Task | Status | Produced | Blockers | Commands / real numbers |
 |------|--------|----------|----------|-------------------------|
-| V1 | DONE | `docs/overnight_stops/U7_STOP.md`; U7 status honesty in this report + `docs/pool_bedmethyl_dryrun_compare.md` | none | U7 corrected DONE→PARTIAL; STOP file quotes exact fai-order merge error. |
+| V1 | DONE | `docs/overnight_stops/U7_STOP.md`; U7 honesty in this report + `docs/pool_bedmethyl_dryrun_compare.md` | none | U7 corrected DONE→PARTIAL; STOP quotes exact fai-order `RuntimeError: not sorted … (1, 10384, 'h') after (18, 58607114, 'm')`. |
+| V2 | DONE | `--contig-order` on `pool_bedmethyl_haplotypes.py`; tests; updated `docs/pool_bedmethyl_dryrun_compare.md` | none | Default lexicographic. Fixture tests pass (lex == recovered bytes; fai on lex fails loudly; mismatch 0). Dry-run both scripts: rows_out **58045404**; decompressed SHA-256 **identical** `ca3d1e2c…4646` (4703411446 bytes); coverage_mismatch_count **0**. Temps deleted. |
+| V3 | DONE | `docs/mtdna_column_mapping.md`; extract-side `map_legacy_sample_columns`; README aligned to U8; test | none | One documented U8 list. Older names map on extract only. `tests/test_mtdna_validation_samples.py` → mapping + gate. |
+| V4 | DONE | `docs/ci_branch_trigger_proposal.md` | gh not authenticated; no `workflow_dispatch` / branch push trigger | Did **not** edit workflow. Smallest diff + `gh workflow run ci.yml --ref overnight/2026-12-17`. Runner `ubuntu-latest`; Python `>=3.12`; pysam lock **0.24.1** with `cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64` wheel. |
+| V5 | DONE | `scripts/eqtl/run_december_eqtl.py`; `docs/eqtl_run_summary.md`; gitignored `outputs/eqtl_*` | none | Panel 47; brain+blood GTEx-ge **14**; manual **3** (A/T or C/G); processed **44**; failed **0**; assert 44+3+0=47. Pairs: returned 610, no data 6, error 0. Counts (within-query BH): n_significant_variants=**12**, n_host_genes=**11**, n_distinct_egenes=**29**. Outputs not committed. |
+| V6 | DONE | `docs/skipped_tests.md` | none | HEAD **275→277** passed / **5** skipped; `a90cae9` **247** passed / **5** skipped; same five reasons. Consistency doc re-checked; no further branch-doc edits. |
+| V7 | DONE | `scripts/dev/check_report_numbers.py`; `tests/test_check_report_numbers.py` | none | Draft numbers checked=118; unmatched=**0**. Synthetic mismatch test passes. |
+| V8 | DONE | this report finalized; push | none | ruff/mypy/compliance green; `uv run pytest -q -rs`: **277 passed, 5 skipped, 3 warnings**. Hygiene: `git rev-list --count origin/main..HEAD` (print after push). No PR. |
 
 ## Finish (F1–F5)
 
@@ -68,16 +75,19 @@ Commands from `.github/workflows/ci.yml` that were run locally:
 | U10 `uv run ruff check src scripts tests` | All checks passed |
 | U10 `uv run mypy src/rogen_aging` | Success: no issues found in 76 source files |
 | U10 `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
+| V8 `uv run ruff check src scripts tests` | All checks passed |
+| V8 `uv run mypy src/rogen_aging` | Success: no issues found in 76 source files |
+| V8 `./scripts/dev/ukbb_ci_compliance_audit.sh` | No blocking violations |
+| V8 `uv run pytest -q -rs` | `277 passed, 5 skipped, 3 warnings in 25.58s` |
 
 U6 locally ran fixture write + july `--demo` + integrative regen (no Actions upload/download). See `docs/pipeline_smoke_local.md`.
 
 ### F3 Diff hygiene vs `origin/main` (recorded)
 
-- `git log --oneline origin/main..HEAD`: recount after each push; see F5 tip SHA
-- `git diff --stat origin/main..HEAD` (U10): 39 files changed, 3992 insertions(+), 129 deletions(-)
+- `git rev-list --count origin/main..HEAD` before V8 push commit: **34** (pre-final report commit)
+- `git diff --stat origin/main..HEAD` (pre-final): 48 files changed, 5075 insertions(+), 135 deletions(-)
 - No paths under `data/`, `outputs/`, or `analysis/` in the diff name list
 - No file in the diff over 1 MB
-- No obvious secret-like strings matched by search on the diff
 
 
 ### Morning commands
@@ -86,45 +96,44 @@ U6 locally ran fixture write + july `--demo` + integrative regen (no Actions upl
 cd /Users/mityatoren/code/rogen-overnight
 git fetch origin
 git log --oneline origin/main..overnight/2026-12-17
+git rev-list --count origin/main..HEAD
 uv sync --extra dev --extra seq
 uv run pytest -q -rs
 uv run ruff check src scripts tests
 uv run mypy src/rogen_aging
 ./scripts/dev/ukbb_ci_compliance_audit.sh
 uv run validate_mtdna_samples --help
+uv run python scripts/dev/check_report_numbers.py
+uv run python scripts/eqtl/run_december_eqtl.py   # resumes from cache; writes gitignored outputs/
 ```
 
 ### Questions for me
 
-See top-level **Questions for me** (resolved for V1–V8).
+Resolved for V1–V8 (contig-order default; U8 mtDNA schema; keep duplicate clients/scripts). No new blocking questions.
 
 
 ### F4 Push
 
-`git push -u origin overnight/2026-12-17` succeeded after U1–U10 (Asia/Jerusalem). No force-push. Did not push main or open/edit a PR. No `OVERNIGHT_BLOCKED.txt` written. Tip SHA is the branch HEAD after the last push (see `git rev-parse overnight/2026-12-17`).
+`git push -u origin overnight/2026-12-17` after V1–V8 (Asia/Jerusalem). No force-push. Did not push main or open/edit a PR. No `OVERNIGHT_BLOCKED.txt` written unless push fails.
 
-### U1–U10 session commits (after prior tip `f8063c5`)
+### V1–V8 session commits (after prior tip `f5a1f87`)
 
-1. `1f4aaad` Record U1: no Actions runs for overnight branch.
-2. `c6bd1fa` Document branch divergence and correct main commit count.
-3. `50ea58b` Add eQTL and bedMethyl pool comparison reports.
-4. `829cfa2` Record U4: POD5 metadata silent-scan failure already fixed.
-5. `eca88f9` Document skipped tests, pysam wheels, and pytest path consistency.
-6. `edc9ace` Record local pipeline-smoke fixture and integrative runs.
-7. `d957bec` Update dry-run bedMethyl compare after failed fai-order merge.
-8. `d12e23b` Add mtDNA validation-samples schema gate and CLI.
-9. `b9cd511` Add December technical report draft from facts sheet.
-10. `fb3f8c6` Finalize overnight U1–U10 run report after CI-equivalent checks.
-11. `3c5791d` Record successful U1–U10 overnight branch push.
-12. `4d7946f` Polish overnight report with session commit list and tip SHA.
-13. (this commit) Final tip SHA sync for F4/F5 wording.
+1. `d326b9a` Correct U7 status to PARTIAL and add U7_STOP.
+2. `0d27bf4` Add --contig-order lex/fai to haplotype bedMethyl pooler.
+3. `66ab912` Map legacy mtDNA sample columns on extract; document U8 list.
+4. `d406891` Add skipped-tests doc, draft number checker, December eQTL runner.
+5. `809d478` Record V2 dry-run lex pool compare: identical decompressed SHA-256.
+6. `544a35f` Add December eQTL run summary (outputs kept gitignored).
+7. (this commit) V8 finish: StrEnum/compliance fixes + report finalize.
 
 ### F5 Summary
 
 - Branch: `overnight/2026-12-17`
-- Commits ahead of `origin/main`: run `git rev-list --count origin/main..HEAD` on the tip after push
-- Per-task status (U1–U10): U1 DONE; U2 DONE; U3 DONE; U4 DONE; U5 DONE; U6 DONE; U7 **PARTIAL** (byte compare blocked; see `docs/overnight_stops/U7_STOP.md`); U8 DONE; U9 DONE; U10 DONE
-- Tests (U10): **272 passed, 5 skipped, 3 warnings**; collect-only **277**
+- Commits ahead of `origin/main`: print `git rev-list --count origin/main..HEAD` after push
+- Per-task status (V1–V8): V1 DONE; V2 DONE; V3 DONE; V4 DONE (proposal); V5 DONE; V6 DONE; V7 DONE; V8 DONE
+- U7 remains **PARTIAL** (historical fai-order byte compare)
+- Tests (V8): **277 passed, 5 skipped, 3 warnings** (was 272/5 at U10)
+- eQTL: n_significant_variants=12; n_host_genes=11; n_distinct_egenes=29; assert 44+3+0=47
 - No PR opened/merged/edited (per brief R1)
-- STOP files: `docs/overnight_stops/U7_STOP.md` (V1 honesty); earlier T4/T6 STOP files remain
+- STOP files: `docs/overnight_stops/U7_STOP.md`; earlier T4/T6 remain
 

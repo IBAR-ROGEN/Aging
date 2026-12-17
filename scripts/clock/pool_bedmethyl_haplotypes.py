@@ -30,7 +30,7 @@ import heapq
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -44,7 +44,7 @@ ALLOWED_LEX = {f"chr{i}" for i in range(1, 23)} | {"chrX", "chrY", "chrM"}
 LEX_ORDER = sorted(ALLOWED_LEX)
 
 
-class ContigOrder(str, Enum):
+class ContigOrder(StrEnum):
     lexicographic = "lexicographic"
     fai = "fai"
 
