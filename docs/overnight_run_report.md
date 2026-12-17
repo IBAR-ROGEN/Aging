@@ -255,7 +255,7 @@ Earlier-task status snapshot (from this report; do not redo DONE):
 | `uv run pytest -q -rs` | **291 passed, 4 skipped, 3 warnings** |
 | Active skips | samtools×2; pod5 unscanned fixture; `snps_validated.csv` missing |
 
-`git rev-list --count origin/main..HEAD` printed after push below.
+`git rev-list --count origin/main..HEAD` after Y9 push tip `77dc378`: **45**.
 
 ### Morning commands
 
